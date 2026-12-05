@@ -1,23 +1,33 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  CalendarDays,
   CheckCircle2,
   FilePlus2,
   FileText,
+  GitCompareArrows,
+  LayoutGrid,
+  ListChecks,
   Lock,
+  Ruler,
   ScanFace,
   User,
 } from 'lucide-react';
-import { AnalyticsPanel, type AnalyticsTabId } from './components/AnalyticsPanel';
+import { ActionPlanTab } from './components/ActionPlanTab';
+import { BentoDashboard } from './components/BentoDashboard';
 import { CanvasStage } from './components/CanvasStage';
+import { CompareTab } from './components/CompareTab';
 import { ProfileModal } from './components/ProfileModal';
+import { RatioCard } from './components/RatioCard';
 import { ReportCardModal } from './components/ReportCardModal';
 import { SaveReportModal } from './components/SaveReportModal';
+import { TrackerTab } from './components/TrackerTab';
 import { WebcamModal } from './components/WebcamModal';
 import type {
   AnatomicalPins,
   OverlayOptions,
   PinKey,
   Point2D,
+  RatioMetric,
   SavedFacialReport,
   UserProfile,
 } from './types/face';
@@ -27,6 +37,7 @@ import {
   extractPinsFromLandmarks,
 } from './utils/faceGeometry';
 import { detectFaceInImage } from './utils/faceLandmarker';
+import { computeImageDiagnostics } from './utils/imageDiagnostics';
 import {
   buildReportEntry,
   createSample7DayReports,
@@ -38,12 +49,15 @@ import {
   saveUserProfile,
 } from './utils/reportStorage';
 
+type WorkspaceView = 'dashboard' | 'ratios' | 'plan' | 'tracker' | 'compare';
+type RatioCategoryFilter = 'all' | RatioMetric['category'];
+
 const DEFAULT_OVERLAYS: OverlayOptions = {
-  thirds: true,
+  thirds: false,
   fifths: false,
   goldenRatio: true,
-  symmetry: true,
-  eyeAndJawVectors: true,
+  symmetry: false,
+  eyeAndJawVectors: false,
   pins: false,
   mesh: false,
   labels: true,
@@ -56,6 +70,7 @@ export function App() {
   const [imageElement, setImageElement] = useState<HTMLImageElement | null>(null);
   const [imageSize, setImageSize] = useState({ width: 900, height: 1200 });
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const [demoModelGender, setDemoModelGender] = useState<'female' | 'male'>('female');
   const [isDetecting, setIsDetecting] = useState(false);
   const [detectionError, setDetectionError] = useState<string | null>(null);
 
@@ -68,12 +83,13 @@ export function App() {
   const [overlays, setOverlays] = useState<OverlayOptions>(DEFAULT_OVERLAYS);
   const [webcamOpen, setWebcamOpen] = useState(false);
 
-  // Personalization, Tracking, Reports & Comparison state
   const [userProfile, setUserProfile] = useState<UserProfile>(() =>
     loadUserProfile()
   );
   const [profileModalOpen, setProfileModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<AnalyticsTabId>('summary');
+  const [activeView, setActiveView] = useState<WorkspaceView>('dashboard');
+  const [ratioFilter, setRatioFilter] = useState<RatioCategoryFilter>('all');
+
   const [reports, setReports] = useState<SavedFacialReport[]>(() =>
     loadSavedReports()
   );
@@ -110,7 +126,7 @@ export function App() {
     return () => clearTimeout(timer);
   }, [toastMessage]);
 
-  const processImageSource = useCallback(async (src: string, isObjectUrl = false) => {
+  const processImageSource = useCallback(async (src: string, isObjectUrl = false): Promise<boolean> => {
     setIsDetecting(true);
     setDetectionError(null);
     setIsDemoMode(false);
@@ -146,7 +162,7 @@ export function App() {
         setDetectionError(
           'No face was detected in this photo. Please try a clearer, well-lit, front-facing portrait.'
         );
-        return;
+        return false;
       }
 
       const extracted = extractPinsFromLandmarks(detection.landmarks);
@@ -154,6 +170,8 @@ export function App() {
       setTransformationMatrix(detection.transformationMatrix);
       setInitialPins(extracted);
       setPins(extracted);
+      setActiveView('dashboard');
+      return true;
     } catch (err) {
       const msg =
         err instanceof Error
@@ -162,6 +180,7 @@ export function App() {
       setDetectionError(msg);
       setPins(null);
       setInitialPins(null);
+      return false;
     } finally {
       setIsDetecting(false);
     }
@@ -183,21 +202,32 @@ export function App() {
     e.target.value = '';
   };
 
-  const handleLoadDemo = () => {
-    if (activeObjectUrlRef.current) {
-      URL.revokeObjectURL(activeObjectUrlRef.current);
-      activeObjectUrlRef.current = null;
-    }
-    const demoPins = createSyntheticDemoPins();
-    setImageElement(null);
-    setImageSize({ width: 900, height: 1200 });
-    setRawLandmarks([]);
-    setTransformationMatrix(undefined);
-    setDetectionError(null);
-    setIsDemoMode(true);
-    setInitialPins(demoPins);
-    setPins(demoPins);
-  };
+  const loadDemoModel = useCallback(
+    async (gender: 'female' | 'male') => {
+      setDemoModelGender(gender);
+      const src = gender === 'male' ? '/sample-face-male.jpg' : '/sample-face.jpg';
+      const ok = await processImageSource(src, false);
+      if (ok) {
+        setIsDemoMode(true);
+        return;
+      }
+      const demoPins = createSyntheticDemoPins();
+      setImageElement(null);
+      setImageSize({ width: 900, height: 1200 });
+      setRawLandmarks([]);
+      setTransformationMatrix(undefined);
+      setDetectionError(null);
+      setIsDemoMode(true);
+      setInitialPins(demoPins);
+      setPins(demoPins);
+      setActiveView('dashboard');
+    },
+    [processImageSource]
+  );
+
+  useEffect(() => {
+    void loadDemoModel('female');
+  }, [loadDemoModel]);
 
   const handlePinMove = useCallback((key: PinKey, next: Point2D) => {
     setPins((prev) => (prev ? { ...prev, [key]: next } : prev));
@@ -227,6 +257,11 @@ export function App() {
       transformationMatrix
     );
   }, [pins, imageSize.width, imageSize.height, transformationMatrix]);
+
+  const diagnostics = useMemo(() => {
+    if (!analysis || !pins) return null;
+    return computeImageDiagnostics(analysis, pins, imageElement);
+  }, [analysis, pins, imageElement]);
 
   const currentThumbnail = useMemo(
     () => createThumbnailDataUrl(imageElement),
@@ -280,7 +315,7 @@ export function App() {
         setIsDemoMode(false);
         setInitialPins(report.pins);
         setPins(report.pins);
-        setActiveTab('summary');
+        setActiveView('dashboard');
       };
       img.src = report.thumbnailDataUrl;
     } else {
@@ -289,14 +324,14 @@ export function App() {
       setIsDemoMode(true);
       setInitialPins(report.pins);
       setPins(report.pins);
-      setActiveTab('summary');
+      setActiveView('dashboard');
     }
   };
 
   const handleCompareReport = (reportId: string) => {
     setCompareAId(reportId);
     setCompareBId(analysis ? '__current__' : reports[0]?.id ?? '');
-    setActiveTab('compare');
+    setActiveView('compare');
   };
 
   const handleDeleteReport = (reportId: string) => {
@@ -329,8 +364,54 @@ export function App() {
     setToastMessage('Loaded 7-day sample log.');
   };
 
+  const navTabs: Array<{
+    id: WorkspaceView;
+    label: string;
+    icon: React.ReactNode;
+    badge?: number;
+  }> = [
+    { id: 'dashboard', label: 'Dashboard', icon: <LayoutGrid className="h-3.5 w-3.5" /> },
+    { id: 'ratios', label: 'All Ratios', icon: <Ruler className="h-3.5 w-3.5" /> },
+    { id: 'plan', label: 'Action Plan', icon: <ListChecks className="h-3.5 w-3.5" /> },
+    {
+      id: 'tracker',
+      label: 'Daily Log',
+      icon: <CalendarDays className="h-3.5 w-3.5" />,
+      badge: reports.length > 0 ? reports.length : undefined,
+    },
+    { id: 'compare', label: 'Compare', icon: <GitCompareArrows className="h-3.5 w-3.5" /> },
+  ];
+
+  const canvasElement = (
+    <CanvasStage
+      imageElement={imageElement}
+      imageSize={imageSize}
+      isDemoMode={isDemoMode}
+      demoModelGender={demoModelGender}
+      onSelectDemoModel={(gender) => void loadDemoModel(gender)}
+      isDetecting={isDetecting}
+      detectionError={detectionError}
+      pins={pins}
+      rawLandmarks={rawLandmarks}
+      analysis={analysis}
+      overlays={overlays}
+      onSetOverlays={setOverlays}
+      onPinMove={handlePinMove}
+      onResetPins={handleResetPins}
+      canResetPins={canResetPins}
+      onUploadClick={() => fileInputRef.current?.click()}
+      onFileDrop={handleFile}
+      onWebcamClick={() => setWebcamOpen(true)}
+    />
+  );
+
+  const filteredRatios =
+    analysis && ratioFilter === 'all'
+      ? analysis.ratios
+      : analysis?.ratios.filter((r) => r.category === ratioFilter) ?? [];
+
   return (
-    <div className="flex min-h-screen flex-col bg-[#07090e] text-slate-100 lg:h-screen lg:overflow-hidden">
+    <div className="flex min-h-screen flex-col bg-[#d6d7d9] text-[#181c22]">
       <input
         ref={fileInputRef}
         type="file"
@@ -339,41 +420,74 @@ export function App() {
         className="hidden"
       />
 
-      {/* Clean Minimal Header */}
-      <header className="shrink-0 border-b border-white/[0.06] bg-[#0b0e16]/95 px-4 py-2.5 backdrop-blur-md print:hidden">
+      {/* Clean Light Editorial Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-300/80 bg-white/95 px-4 py-2.5 backdrop-blur-md print:hidden">
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/35">
+          {/* Left Brand */}
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded bg-[#181c22] text-white">
               <ScanFace className="h-4 w-4" />
             </div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-base font-bold tracking-tight text-white">
-                PhiFace
-              </h1>
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
-                <Lock className="h-2.5 w-2.5" />
-                Private · Local
-              </span>
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-sm font-bold uppercase tracking-[0.12em] text-[#181c22]">
+                  PHIFACE
+                </h1>
+                <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-[#5f747d]">
+                  <Lock className="h-2.5 w-2.5" />
+                  Private · Local
+                </span>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          {/* Center Navigation */}
+          <nav className="order-3 flex w-full items-center gap-1 overflow-x-auto no-scrollbar rounded border border-slate-200 bg-[#f4f5f6] p-1 md:order-2 md:w-auto">
+            {navTabs.map((tab) => {
+              const active = activeView === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveView(tab.id)}
+                  className={`flex shrink-0 items-center gap-1.5 rounded px-3 py-1 text-xs font-medium transition ${
+                    active
+                      ? 'bg-white text-[#181c22] shadow-xs'
+                      : 'text-[#68737d] hover:text-[#181c22]'
+                  }`}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                  {tab.badge !== undefined && (
+                    <span className="rounded bg-slate-200/80 px-1.5 py-0.5 font-mono text-[10px] leading-none text-[#181c22]">
+                      {tab.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Right Actions */}
+          <div className="order-2 flex items-center gap-1.5 md:order-3">
             <button
               onClick={() => setProfileModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-slate-900/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-[#181c22] transition hover:bg-slate-50"
             >
-              <User className="h-3.5 w-3.5 text-amber-300" />
-              {userProfile.name ? userProfile.name : 'Personalize'}
+              <User className="h-3.5 w-3.5 text-[#5f747d]" />
+              <span className="hidden sm:inline">
+                {userProfile.name ? userProfile.name : 'Personalize'}
+              </span>
             </button>
 
             {analysis && (
               <>
                 <button
                   onClick={() => setSaveModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-300"
+                  className="inline-flex items-center gap-1.5 rounded bg-[#181c22] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800"
                 >
                   <FilePlus2 className="h-3.5 w-3.5" />
-                  Save Check-In
+                  <span className="hidden sm:inline">Save Check-In</span>
+                  <span className="sm:hidden">Save</span>
                 </button>
                 <button
                   onClick={() =>
@@ -388,10 +502,10 @@ export function App() {
                       analysis,
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700"
+                  className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-[#181c22] transition hover:bg-slate-50"
                 >
-                  <FileText className="h-3.5 w-3.5 text-amber-300" />
-                  Export Report
+                  <FileText className="h-3.5 w-3.5 text-[#5f747d]" />
+                  <span className="hidden sm:inline">Report</span>
                 </button>
               </>
             )}
@@ -400,53 +514,99 @@ export function App() {
       </header>
 
       {storageNotice && (
-        <div className="shrink-0 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs text-amber-200 print:hidden">
+        <div className="border-b border-amber-300 bg-amber-50 px-4 py-2 text-center text-xs text-amber-900 print:hidden">
           {storageNotice}
         </div>
       )}
 
-      {/* Main Split Studio */}
-      <main className="mx-auto grid min-h-0 w-full max-w-[1600px] flex-1 grid-cols-1 gap-4 p-4 lg:grid-cols-12 print:hidden">
-        <section className="min-h-[460px] lg:col-span-6 lg:h-full lg:min-h-0 xl:col-span-7">
-          <CanvasStage
-            imageElement={imageElement}
-            imageSize={imageSize}
-            isDemoMode={isDemoMode}
-            isDetecting={isDetecting}
-            detectionError={detectionError}
-            pins={pins}
-            rawLandmarks={rawLandmarks}
-            analysis={analysis}
-            overlays={overlays}
-            onSetOverlays={setOverlays}
-            onPinMove={handlePinMove}
-            onResetPins={handleResetPins}
-            canResetPins={canResetPins}
-            onUploadClick={() => fileInputRef.current?.click()}
-            onFileDrop={handleFile}
-            onWebcamClick={() => setWebcamOpen(true)}
-            onLoadDemo={handleLoadDemo}
-          />
-        </section>
+      {/* Main Content Area */}
+      <main className="flex-1 p-3.5 sm:p-5 print:hidden">
+        {activeView === 'dashboard' &&
+          (analysis && diagnostics ? (
+            <BentoDashboard
+              analysis={analysis}
+              diagnostics={diagnostics}
+              profile={userProfile}
+              canvasSlot={canvasElement}
+            />
+          ) : (
+            <div className="mx-auto h-[540px] max-w-2xl overflow-hidden rounded-md border border-slate-300/80 bg-white p-2 shadow-sm sm:h-[600px]">
+              {canvasElement}
+            </div>
+          ))}
 
-        <section className="min-h-[460px] lg:col-span-6 lg:h-full lg:min-h-0 xl:col-span-5">
-          <AnalyticsPanel
-            analysis={analysis}
-            pins={pins}
-            profile={userProfile}
-            onOpenProfile={() => setProfileModalOpen(true)}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
+        {activeView === 'ratios' && (
+          <div className="mx-auto max-w-[1600px] space-y-3.5">
+            {!analysis ? (
+              <div className="bento-card mx-auto max-w-xl rounded-md p-8 text-center">
+                <Ruler className="mx-auto h-7 w-7 text-[#5f747d]" />
+                <h3 className="mt-3 text-xs font-semibold uppercase tracking-wider text-[#181c22]">
+                  Upload a Photo to View All 17 Ratios
+                </h3>
+                <p className="mt-1 text-xs text-[#68737d]">
+                  Return to Dashboard to choose a photo or try the Sample Face.
+                </p>
+                <button
+                  onClick={() => setActiveView('dashboard')}
+                  className="mt-4 rounded bg-[#181c22] px-4 py-2 text-xs font-medium text-white"
+                >
+                  Go to Dashboard
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="bento-card flex flex-wrap items-center justify-between gap-2 rounded-md p-3.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        { id: 'all', label: `All (${analysis.ratios.length})` },
+                        { id: 'golden', label: 'Golden Ratio' },
+                        { id: 'structure', label: 'Face Frame' },
+                        { id: 'eyes', label: 'Eyes & Brows' },
+                        { id: 'lowerFace', label: 'Nose & Lips' },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        onClick={() => setRatioFilter(f.id)}
+                        className={`rounded px-3 py-1 text-xs font-medium transition ${
+                          ratioFilter === f.id
+                            ? 'bg-[#181c22] text-white'
+                            : 'bg-slate-100 text-[#68737d] hover:text-[#181c22]'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="font-mono text-xs text-[#68737d]">
+                    {analysis.faceShape.shape} · Symmetry {analysis.symmetry.overallScore}%
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+                  {filteredRatios.map((metric) => (
+                    <RatioCard key={metric.id} metric={metric} />
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
+        {activeView === 'plan' && (
+          <ActionPlanTab analysis={analysis} profile={userProfile} />
+        )}
+
+        {activeView === 'tracker' && (
+          <TrackerTab
             reports={reports}
-            currentThumbnail={currentThumbnail}
-            compareAId={compareAId}
-            compareBId={compareBId}
-            onCompareAChange={setCompareAId}
-            onCompareBChange={setCompareBId}
+            hasActiveAnalysis={Boolean(analysis)}
+            baselineReportId={userProfile.baselineReportId}
             onToggleBaseline={handleToggleBaseline}
             onSaveCurrentClick={() => setSaveModalOpen(true)}
             onLoadReportOnCanvas={handleLoadReportOnCanvas}
-            onOpenSavedReport={(rep) =>
+            onOpenFullReport={(rep) =>
               setReportModalTarget({
                 title: rep.title,
                 dateKey: rep.dateKey,
@@ -460,20 +620,31 @@ export function App() {
             onImportReports={handleImportReports}
             onSeedSampleWeek={handleSeedSampleWeek}
           />
-        </section>
+        )}
+
+        {activeView === 'compare' && (
+          <CompareTab
+            reports={reports}
+            currentAnalysis={analysis}
+            currentThumbnail={currentThumbnail}
+            selectedAId={compareAId}
+            selectedBId={compareBId}
+            onSelectA={setCompareAId}
+            onSelectB={setCompareBId}
+          />
+        )}
       </main>
 
-      {/* Non-intrusive Save Toast */}
       {toastMessage && (
-        <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2.5 rounded-xl border border-emerald-500/40 bg-[#0d1520]/95 px-4 py-2.5 text-xs text-emerald-200 shadow-2xl backdrop-blur-md print:hidden">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+        <div className="fixed bottom-4 right-4 z-50 flex items-center gap-2.5 rounded border border-slate-300 bg-white px-4 py-2.5 text-xs text-[#181c22] shadow-lg print:hidden">
+          <CheckCircle2 className="h-4 w-4 text-[#5f747d]" />
           <span>{toastMessage}</span>
           <button
             onClick={() => {
-              setActiveTab('tracker');
+              setActiveView('tracker');
               setToastMessage(null);
             }}
-            className="ml-1 font-semibold text-amber-300 hover:text-amber-200"
+            className="ml-1 font-semibold text-[#3b5bdb] hover:underline"
           >
             View Log →
           </button>

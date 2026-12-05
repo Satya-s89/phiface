@@ -24,10 +24,10 @@ interface ActionPlanTabProps {
 }
 
 const CATEGORY_ICON: Record<ImprovementRecommendation['category'], React.ReactNode> = {
-  photoPrep: <Camera className="h-4 w-4 text-sky-300" />,
-  posture: <UserCheck className="h-4 w-4 text-amber-300" />,
-  lifestyle: <Droplets className="h-4 w-4 text-emerald-300" />,
-  grooming: <Scissors className="h-4 w-4 text-violet-300" />,
+  photoPrep: <Camera className="h-4 w-4 text-[#5f747d]" />,
+  posture: <UserCheck className="h-4 w-4 text-[#5f747d]" />,
+  lifestyle: <Droplets className="h-4 w-4 text-[#5f747d]" />,
+  grooming: <Scissors className="h-4 w-4 text-[#5f747d]" />,
 };
 
 const PRIORITY_STYLE: Record<
@@ -35,16 +35,16 @@ const PRIORITY_STYLE: Record<
   { label: string; cls: string }
 > = {
   high: {
-    label: 'Priority Focus',
-    cls: 'border-amber-400/30 bg-amber-400/12 text-amber-300',
+    label: 'PRIORITY FOCUS',
+    cls: 'border-[#5f747d]/35 bg-[#7f939c]/15 text-[#181c22]',
   },
   medium: {
-    label: 'Recommended',
-    cls: 'border-sky-400/30 bg-sky-400/12 text-sky-300',
+    label: 'RECOMMENDED',
+    cls: 'border-slate-200 bg-slate-100 text-[#5f747d]',
   },
   maintain: {
-    label: 'On Track',
-    cls: 'border-emerald-400/30 bg-emerald-400/12 text-emerald-300',
+    label: 'OPTIMAL',
+    cls: 'border-slate-200 bg-slate-50 text-[#68737d]',
   },
 };
 
@@ -77,35 +77,34 @@ export const ActionPlanTab: React.FC<ActionPlanTabProps> = ({
   );
 
   return (
-    <div className="space-y-4">
-      {/* Daily Preparation Checklist */}
-      <div className="studio-card rounded-2xl p-4">
+    <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-3.5 lg:grid-cols-12">
+      {/* Left: Daily Preparation Checklist */}
+      <div className="bento-card rounded-md p-5 lg:col-span-5">
         <div className="flex items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-emerald-300" />
-              <h3 className="text-sm font-semibold text-white">
-                Today&apos;s Preparation Checklist
+              <CheckCircle2 className="h-4 w-4 text-[#5f747d]" />
+              <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#181c22]">
+                TODAY&apos;S PREPARATION CHECKLIST
               </h3>
             </div>
-            <p className="mt-0.5 text-xs text-slate-400">
-              Simple daily habits for posture, de-puffing, symmetry, and consistent photos
+            <p className="mt-1 text-xs text-[#68737d]">
+              Daily habits for posture, de-puffing, symmetry, and consistent photos
             </p>
           </div>
-          <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 font-mono text-xs font-bold text-emerald-300 tabular-nums">
+          <span className="rounded bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-[#181c22] tabular-nums">
             {checkedIds.length}/{DAILY_PREP_HABITS.length}
           </span>
         </div>
 
-        {/* Progress Bar */}
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-900 ring-1 ring-white/[0.05]">
+        <div className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-[#e6eaec]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300"
+            className="h-full rounded-full bg-[#7f939c] transition-all duration-300"
             style={{ width: `${completionPct}%` }}
           />
         </div>
 
-        <div className="mt-3.5 space-y-2">
+        <div className="mt-4 space-y-2">
           {DAILY_PREP_HABITS.map((habit) => {
             const done = checkedIds.includes(habit.id);
             return (
@@ -113,17 +112,17 @@ export const ActionPlanTab: React.FC<ActionPlanTabProps> = ({
                 key={habit.id}
                 type="button"
                 onClick={() => toggleHabit(habit.id)}
-                className={`flex w-full items-start gap-3 rounded-xl border p-2.5 text-left transition ${
+                className={`flex w-full items-start gap-3 rounded border p-3 text-left transition ${
                   done
-                    ? 'border-emerald-400/30 bg-emerald-400/10'
-                    : 'border-white/[0.06] bg-slate-900/55 hover:border-white/[0.12]'
+                    ? 'border-[#7f939c]/40 bg-[#f2f5f6]'
+                    : 'border-slate-200 bg-white hover:border-slate-300'
                 }`}
               >
                 <div
                   className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${
                     done
-                      ? 'border-emerald-400 bg-emerald-400 text-slate-950'
-                      : 'border-slate-600 bg-slate-950'
+                      ? 'border-[#181c22] bg-[#181c22] text-white'
+                      : 'border-slate-300 bg-white'
                   }`}
                 >
                   {done && <Check className="h-3 w-3 stroke-[3]" />}
@@ -131,12 +130,12 @@ export const ActionPlanTab: React.FC<ActionPlanTabProps> = ({
                 <div className="min-w-0 flex-1">
                   <div
                     className={`text-xs font-semibold ${
-                      done ? 'text-emerald-200 line-through opacity-85' : 'text-slate-100'
+                      done ? 'text-[#68737d] line-through' : 'text-[#181c22]'
                     }`}
                   >
                     {habit.label}
                   </div>
-                  <div className="mt-0.5 text-[11px] leading-relaxed text-slate-400">
+                  <div className="mt-0.5 text-[11px] leading-relaxed text-[#68737d]">
                     {habit.hint}
                   </div>
                 </div>
@@ -146,77 +145,79 @@ export const ActionPlanTab: React.FC<ActionPlanTabProps> = ({
         </div>
       </div>
 
-      {/* Personalized Scan Recommendations */}
-      {!analysis ? (
-        <div className="rounded-xl border border-dashed border-slate-800 bg-[#0d121c]/60 p-5 text-center">
-          <Sparkles className="mx-auto h-6 w-6 text-amber-300/70" />
-          <h4 className="mt-2 text-xs font-semibold text-slate-200">
-            Upload a Photo to Unlock Personalized Recommendations
-          </h4>
-          <p className="mt-1 text-[11px] text-slate-400">
-            Once your face is scanned, tailored styling, posture, symmetry, and photo-prep
-            advice based on your exact proportions will appear here.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {profile.name
-                ? `Tailored Plan for ${profile.name}`
-                : 'Tailored Plan From Your Scan'}
-            </h3>
-            <span className="text-[11px] text-slate-500">
-              {analysis.faceShape.shape} · {analysis.overallHarmonyScore}/100
-            </span>
+      {/* Right: Personalized Recommendations */}
+      <div className="space-y-3.5 lg:col-span-7">
+        {!analysis ? (
+          <div className="bento-card rounded-md p-8 text-center">
+            <Sparkles className="mx-auto h-6 w-6 text-[#5f747d]" />
+            <h4 className="mt-2.5 text-xs font-semibold uppercase tracking-wider text-[#181c22]">
+              Upload a Photo for Your Personal Plan
+            </h4>
+            <p className="mt-1 text-xs text-[#68737d]">
+              Once your face is analyzed, tailored styling, posture, symmetry, and photo
+              preparation steps will appear here.
+            </p>
           </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between px-1">
+              <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
+                {profile.name
+                  ? `TAILORED PLAN FOR ${profile.name.toUpperCase()}`
+                  : 'TAILORED PLAN FROM YOUR SCAN'}
+              </h3>
+              <span className="font-mono text-[11px] text-[#68737d]">
+                {analysis.faceShape.shape} · {analysis.overallHarmonyScore}%
+              </span>
+            </div>
 
-          {recommendations.map((rec) => {
-            const p = PRIORITY_STYLE[rec.priority];
-            return (
-              <div key={rec.id} className="studio-card rounded-xl p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-start gap-2.5">
-                    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-slate-900/80">
-                      {CATEGORY_ICON[rec.category]}
+            {recommendations.map((rec) => {
+              const p = PRIORITY_STYLE[rec.priority];
+              return (
+                <div key={rec.id} className="bento-card rounded-md p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start gap-2.5">
+                      <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50">
+                        {CATEGORY_ICON[rec.category]}
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-[#181c22]">
+                          {rec.title}
+                        </h4>
+                        <p className="mt-0.5 font-mono text-[10px] text-[#68737d]">
+                          {rec.metricContext}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="text-sm font-semibold text-white">
-                        {rec.title}
-                      </h4>
-                      <p className="mt-0.5 font-mono text-[10px] text-slate-400">
-                        {rec.metricContext}
-                      </p>
-                    </div>
+
+                    <span
+                      className={`shrink-0 rounded border px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wider ${p.cls}`}
+                    >
+                      {p.label}
+                    </span>
                   </div>
 
-                  <span
-                    className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium ${p.cls}`}
-                  >
-                    {p.label}
-                  </span>
+                  <p className="mt-2.5 text-xs leading-relaxed text-[#475569]">
+                    {rec.whyItMatters}
+                  </p>
+
+                  <ul className="mt-2.5 space-y-1.5 border-t border-slate-100 pt-2.5">
+                    {rec.whatToDo.map((step, idx) => (
+                      <li
+                        key={idx}
+                        className="flex items-start gap-2 text-xs leading-relaxed text-[#68737d]"
+                      >
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#7f939c]" />
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-
-                <p className="mt-2.5 text-xs leading-relaxed text-slate-300">
-                  {rec.whyItMatters}
-                </p>
-
-                <ul className="mt-2.5 space-y-1.5 border-t border-white/[0.05] pt-2.5">
-                  {rec.whatToDo.map((step, idx) => (
-                    <li
-                      key={idx}
-                      className="flex items-start gap-2 text-xs leading-relaxed text-slate-400"
-                    >
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300/80" />
-                      <span>{step}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </>
+        )}
+      </div>
     </div>
   );
 };

@@ -42,7 +42,7 @@ export const SaveReportModal: React.FC<SaveReportModalProps> = ({
     if (!isOpen) return;
     const today = getLocalDateKey();
     setDateKey(today);
-    setTitle(isDemoMode ? `Demo Calibration (${today})` : `Daily Check-In (${today})`);
+    setTitle(isDemoMode ? `Sample Check-In (${today})` : `Daily Check-In (${today})`);
     setNotes('');
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -66,43 +66,42 @@ export const SaveReportModal: React.FC<SaveReportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-slate-800 bg-[#0d111a] shadow-2xl"
+        className="w-full max-w-md overflow-hidden rounded-md border border-slate-200 bg-white shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <FilePlus2 className="h-4 w-4 text-amber-300" />
-            Save Daily Check-In Report
+        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#181c22]">
+            <FilePlus2 className="h-4 w-4 text-[#5f747d]" />
+            Save Daily Check-In
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="rounded p-1 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="space-y-4 p-4 text-xs">
-          {/* Metrics Snapshot */}
-          <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-center">
+          <div className="grid grid-cols-3 gap-2 rounded border border-slate-200 bg-[#f8f9fa] p-3 text-center">
             <div>
-              <div className="text-[10px] text-slate-400">Harmony</div>
-              <div className="mt-0.5 font-mono text-base font-bold text-amber-300">
-                {analysis.overallHarmonyScore}
+              <div className="text-[10px] uppercase text-[#68737d]">Harmony</div>
+              <div className="mt-0.5 font-mono text-base font-bold text-[#181c22]">
+                {analysis.overallHarmonyScore}%
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-slate-400">Golden φ</div>
-              <div className="mt-0.5 font-mono text-base font-bold text-emerald-300">
+              <div className="text-[10px] uppercase text-[#68737d]">Golden φ</div>
+              <div className="mt-0.5 font-mono text-base font-bold text-[#181c22]">
                 {analysis.goldenRatioIndex}%
               </div>
             </div>
             <div>
-              <div className="text-[10px] text-slate-400">Symmetry</div>
-              <div className="mt-0.5 font-mono text-base font-bold text-sky-300">
+              <div className="text-[10px] uppercase text-[#68737d]">Symmetry</div>
+              <div className="mt-0.5 font-mono text-base font-bold text-[#181c22]">
                 {analysis.symmetry.overallScore}%
               </div>
             </div>
@@ -110,7 +109,7 @@ export const SaveReportModal: React.FC<SaveReportModalProps> = ({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block font-medium text-slate-300">
+              <label className="mb-1 block font-medium text-[#181c22]">
                 Report Title
               </label>
               <input
@@ -118,27 +117,27 @@ export const SaveReportModal: React.FC<SaveReportModalProps> = ({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Morning Check-In"
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-amber-400"
+                className="w-full rounded border border-slate-300 bg-white px-3 py-2 text-xs text-[#181c22] outline-none focus:border-[#5f747d]"
               />
             </div>
             <div>
-              <label className="mb-1 flex items-center gap-1 font-medium text-slate-300">
-                <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                Check-In Date
+              <label className="mb-1 flex items-center gap-1 font-medium text-[#181c22]">
+                <Calendar className="h-3.5 w-3.5 text-[#68737d]" />
+                Date
               </label>
               <input
                 type="date"
                 value={dateKey}
                 onChange={(e) => setDateKey(e.target.value)}
-                className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-white outline-none focus:border-amber-400"
+                className="w-full rounded border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-[#181c22] outline-none focus:border-[#5f747d]"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 flex items-center gap-1 font-medium text-slate-300">
-              <Tag className="h-3.5 w-3.5 text-slate-400" />
-              Session Conditions (for fair day-to-day comparison)
+            <label className="mb-1.5 flex items-center gap-1 font-medium text-[#181c22]">
+              <Tag className="h-3.5 w-3.5 text-[#68737d]" />
+              Session Conditions
             </label>
             <div className="flex flex-wrap gap-1.5">
               {PRESET_TAGS.map((t) => {
@@ -148,10 +147,10 @@ export const SaveReportModal: React.FC<SaveReportModalProps> = ({
                     key={t}
                     type="button"
                     onClick={() => toggleTag(t)}
-                    className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                    className={`rounded border px-2.5 py-1 text-[11px] font-medium transition ${
                       active
-                        ? 'border-amber-400/50 bg-amber-400/15 text-amber-300'
-                        : 'border-slate-800 bg-slate-900 text-slate-400 hover:border-slate-700'
+                        ? 'border-[#181c22] bg-[#181c22] text-white'
+                        : 'border-slate-200 bg-slate-50 text-[#68737d] hover:border-slate-300'
                     }`}
                   >
                     {t}
@@ -162,30 +161,30 @@ export const SaveReportModal: React.FC<SaveReportModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block font-medium text-slate-300">
-              Notes (lighting, camera distance, grooming, posture)
+            <label className="mb-1 block font-medium text-[#181c22]">
+              Notes (lighting, camera distance, grooming)
             </label>
             <textarea
               rows={3}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="e.g., Window light, 2x lens, relaxed jaw..."
-              className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-amber-400"
+              placeholder="e.g., Window light, 2x zoom, relaxed jaw..."
+              className="w-full rounded border border-slate-300 bg-white px-3 py-2 text-xs text-[#181c22] outline-none focus:border-[#5f747d]"
             />
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-800 px-4 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-4 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800"
+            className="rounded border border-slate-300 px-4 py-1.5 text-xs font-medium text-[#68737d] transition hover:bg-slate-50"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-300"
+            className="inline-flex items-center gap-1.5 rounded bg-[#181c22] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800"
           >
             <Check className="h-3.5 w-3.5" />
             Save to Daily Log

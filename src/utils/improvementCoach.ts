@@ -148,6 +148,37 @@ export interface PersonalHighlight {
   score: number;
 }
 
+export function buildPlainEnglishSummary(
+  analysis: FacialAnalysisResult,
+  profile?: UserProfile
+): string {
+  const namePrefix = profile?.name ? `${profile.name}, your` : 'Your';
+  const shape = analysis.faceShape.shape.toLowerCase();
+  const symDesc =
+    analysis.symmetry.overallScore >= 92
+      ? 'very even left-right symmetry'
+      : analysis.symmetry.overallScore >= 85
+        ? 'good overall left-right symmetry'
+        : 'noticeable soft-tissue asymmetry that often improves with posture and lighting';
+
+  const thirds = analysis.thirds;
+  const maxThird = Math.max(thirds.upperPct, thirds.middlePct, thirds.lowerPct);
+  const minThird = Math.min(thirds.upperPct, thirds.middlePct, thirds.lowerPct);
+  let thirdsNote = 'Your forehead, midface, and lower jaw sit close to equal thirds.';
+  if (maxThird - minThird > 5.5) {
+    if (thirds.upperPct === maxThird) {
+      thirdsNote = 'Your forehead (upper third) is slightly taller than your midface and jaw.';
+    } else if (thirds.middlePct === maxThird) {
+      thirdsNote = 'Your midface (brow-to-nose section) leads your vertical proportions.';
+    } else {
+      thirdsNote = 'Your lower jaw and chin take up a slightly larger share of your vertical height.';
+    }
+  }
+
+  const article = shape === 'oval' || shape === 'oblong' ? 'an' : 'a';
+  return `${namePrefix} face reads as ${article} ${shape} shape with ${symDesc} (${analysis.symmetry.overallScore}%). ${thirdsNote}`;
+}
+
 export function getPersonalizedHighlights(
   analysis: FacialAnalysisResult
 ): {

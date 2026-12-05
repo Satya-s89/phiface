@@ -36,8 +36,8 @@ export function drawVectorSegment(
   ctx.beginPath();
   ctx.moveTo(a.x, a.y);
   ctx.lineTo(b.x, b.y);
-  ctx.strokeStyle = 'rgba(6, 8, 14, 0.52)';
-  ctx.lineWidth = lineWidth + 2;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+  ctx.lineWidth = lineWidth + 1.2;
   ctx.stroke();
 
   ctx.beginPath();
@@ -94,8 +94,8 @@ export function drawSmoothSpline(
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   trace();
-  ctx.strokeStyle = 'rgba(6, 8, 14, 0.58)';
-  ctx.lineWidth = lineWidth + 2.4;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)';
+  ctx.lineWidth = lineWidth + 1.3;
   ctx.stroke();
 
   trace();
@@ -129,7 +129,6 @@ export function drawOverlays(params: {
     overlays,
     hoveredPin,
     draggingPin,
-    forExport = false,
   } = params;
 
   const mapPt = (p: Point2D) => ({
@@ -176,16 +175,16 @@ export function drawOverlays(params: {
     const boxH = 18;
     const minX = boxW / 2 + 8;
     const maxX = canvasWidth - boxW / 2 - 8;
-    const minY = (forExport ? 14 : 60) + boxH / 2;
-    const maxY = canvasHeight - (forExport ? 14 : 68) - boxH / 2;
+    const minY = 12 + boxH / 2;
+    const maxY = canvasHeight - 12 - boxH / 2;
     const x = Math.max(minX, Math.min(maxX, rawX));
     const y = Math.max(minY, Math.min(maxY, rawY));
 
-    ctx.fillStyle = 'rgba(9, 12, 18, 0.88)';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.roundRect(x - boxW / 2, y - boxH / 2, boxW, boxH, 5);
+    ctx.roundRect(x - boxW / 2, y - boxH / 2, boxW, boxH, 4);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = color;
@@ -195,10 +194,15 @@ export function drawOverlays(params: {
     ctx.restore();
   };
 
-  // 1. Mesh points
+  // 1. Royal-Blue Golden Ratio Geometric Wireframe Mesh (Reference style)
+  if (overlays.goldenRatio) {
+    drawBlueGeometricMesh(ctx, mapPt, pins, rawLandmarks);
+  }
+
+  // 2. Mesh points
   if (overlays.mesh && rawLandmarks.length > 0) {
     ctx.save();
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.4)';
+    ctx.fillStyle = 'rgba(74, 101, 214, 0.45)';
     for (const lm of rawLandmarks) {
       const c = mapPt(lm);
       ctx.beginPath();
@@ -208,12 +212,12 @@ export function drawOverlays(params: {
     ctx.restore();
   }
 
-  // 2. Facial Thirds
+  // 3. Facial Thirds
   if (overlays.thirds) {
     const yLevels = [tri.y, gla.y, sub.y, men.y];
     ctx.save();
-    ctx.strokeStyle = 'rgba(245, 201, 123, 0.72)';
-    ctx.lineWidth = 1.35;
+    ctx.strokeStyle = 'rgba(95, 116, 125, 0.8)';
+    ctx.lineWidth = 1.3;
     ctx.setLineDash([6, 4]);
     for (const yLvl of yLevels) {
       const a = unproject(leftBound, yLvl);
@@ -232,12 +236,12 @@ export function drawOverlays(params: {
     ];
     for (const tm of thirdMids) {
       const pos = unproject(rightBound + 26, tm.y);
-      drawBadge(tm.text, pos.x, pos.y, '#f5c97b');
+      drawBadge(tm.text, pos.x, pos.y, '#334155');
     }
     ctx.restore();
   }
 
-  // 3. Facial Fifths
+  // 4. Facial Fifths
   if (overlays.fifths) {
     const eLO = project(mapPt(pins.eyeLeftOuter));
     const eLI = project(mapPt(pins.eyeLeftInner));
@@ -262,78 +266,8 @@ export function drawOverlays(params: {
     for (let i = 0; i < 5; i++) {
       const midX = (xs[i] + xs[i + 1]) / 2;
       const pos = unproject(midX, topBound - 14);
-      drawBadge(`${analysis.fifths.segmentsPct[i].toFixed(0)}%`, pos.x, pos.y, '#38bdf8');
+      drawBadge(`${analysis.fifths.segmentsPct[i].toFixed(0)}%`, pos.x, pos.y, '#0369a1');
     }
-    ctx.restore();
-  }
-
-  // 4. Golden Ratio Frame & Phi Dividers
-  if (overlays.goldenRatio) {
-    ctx.save();
-    const tl = unproject(zyL.x, tri.y);
-    const tr = unproject(zyR.x, tri.y);
-    const br = unproject(zyR.x, men.y);
-    const bl = unproject(zyL.x, men.y);
-
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.28)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(tl.x, tl.y);
-    ctx.lineTo(tr.x, tr.y);
-    ctx.lineTo(br.x, br.y);
-    ctx.lineTo(bl.x, bl.y);
-    ctx.closePath();
-    ctx.stroke();
-
-    const bracketLen = Math.min(22, (zyR.x - zyL.x) * 0.14);
-    const corners: Array<[number, number, number, number]> = [
-      [zyL.x, tri.y, 1, 1],
-      [zyR.x, tri.y, -1, 1],
-      [zyR.x, men.y, -1, -1],
-      [zyL.x, men.y, 1, -1],
-    ];
-    for (const [cx, cy, sx, sy] of corners) {
-      const c0 = unproject(cx, cy);
-      const ch = unproject(cx + sx * bracketLen, cy);
-      const cv = unproject(cx, cy + sy * bracketLen);
-      drawVectorSegment(ctx, c0, ch, 'rgba(251, 191, 36, 0.92)', 1.9);
-      drawVectorSegment(ctx, c0, cv, 'rgba(251, 191, 36, 0.92)', 1.9);
-    }
-
-    const faceH = men.y - tri.y;
-    const phiLineY = men.y - faceH / 1.618034;
-    const pA = unproject(zyL.x, phiLineY);
-    const pB = unproject(zyR.x, phiLineY);
-    drawVectorSegment(ctx, pA, pB, 'rgba(251, 191, 36, 0.6)', 1.25, true);
-
-    const labelPos = unproject(zyL.x - 24, phiLineY);
-    drawBadge('φ 1.618', labelPos.x, labelPos.y, '#fbbf24');
-
-    const mL = mapPt(pins.mouthLeft);
-    const mR = mapPt(pins.mouthRight);
-    const nL = mapPt(pins.noseAlarLeft);
-    const nR = mapPt(pins.noseAlarRight);
-    const mA = { x: mL.x, y: mL.y + 14 };
-    const mB = { x: mR.x, y: mR.y + 14 };
-    const nA = { x: nL.x, y: nL.y + 6 };
-    const nB = { x: nR.x, y: nR.y + 6 };
-    drawVectorSegment(ctx, mA, mB, 'rgba(251, 113, 133, 0.85)', 1.4);
-    drawVectorSegment(
-      ctx,
-      { x: mA.x, y: mA.y - 4 },
-      { x: mA.x, y: mA.y + 4 },
-      'rgba(251, 113, 133, 0.85)',
-      1.4
-    );
-    drawVectorSegment(
-      ctx,
-      { x: mB.x, y: mB.y - 4 },
-      { x: mB.x, y: mB.y + 4 },
-      'rgba(251, 113, 133, 0.85)',
-      1.4
-    );
-    drawVectorSegment(ctx, nA, nB, 'rgba(251, 113, 133, 0.72)', 1.3);
-
     ctx.restore();
   }
 
@@ -391,20 +325,20 @@ export function drawOverlays(params: {
       true
     );
 
-    drawVectorSegment(ctx, eLO, eLI, '#34d399', 1.75);
-    drawVectorSegment(ctx, eRI, eRO, '#34d399', 1.75);
+    drawVectorSegment(ctx, eLO, eLI, '#059669', 1.4);
+    drawVectorSegment(ctx, eRI, eRO, '#059669', 1.4);
 
     drawBadge(
       `${analysis.canthalTiltLeftDeg >= 0 ? '+' : ''}${analysis.canthalTiltLeftDeg.toFixed(1)}°`,
-      eLO.x - 22,
-      eLO.y - 18,
-      '#34d399'
+      eLO.x - 28,
+      eLO.y + 4,
+      '#047857'
     );
     drawBadge(
       `${analysis.canthalTiltRightDeg >= 0 ? '+' : ''}${analysis.canthalTiltRightDeg.toFixed(1)}°`,
-      eRO.x + 22,
-      eRO.y - 18,
-      '#34d399'
+      eRO.x + 28,
+      eRO.y + 4,
+      '#047857'
     );
 
     const bLI = mapPt(pins.browLeftInner);
@@ -414,8 +348,8 @@ export function drawOverlays(params: {
     const bRP = mapPt(pins.browRightPeak);
     const bRO = mapPt(pins.browRightOuter);
 
-    drawSmoothSpline(ctx, [bLO, bLP, bLI], 'rgba(167, 139, 250, 0.9)', 1.8);
-    drawSmoothSpline(ctx, [bRI, bRP, bRO], 'rgba(167, 139, 250, 0.9)', 1.8);
+    drawSmoothSpline(ctx, [bLO, bLP, bLI], 'rgba(109, 40, 217, 0.78)', 1.5);
+    drawSmoothSpline(ctx, [bRI, bRP, bRO], 'rgba(109, 40, 217, 0.78)', 1.5);
 
     const fL = mapPt(pins.foreheadLeft);
     const fR = mapPt(pins.foreheadRight);
@@ -480,7 +414,7 @@ export function drawOverlays(params: {
       ctx.stroke();
       ctx.restore();
 
-      drawBadge(`${angleDeg.toFixed(0)}°`, gonionPt.x + dirSign * 26, gonionPt.y + 8, '#38bdf8');
+      drawBadge(`${angleDeg.toFixed(0)}°`, gonionPt.x + dirSign * 30, gonionPt.y + 6, '#0369a1');
     };
 
     drawJawCalipers(gL, -1, analysis.jawTaperLeftDeg);
@@ -537,4 +471,103 @@ export function drawOverlays(params: {
       ctx.restore();
     }
   }
+}
+
+export function drawBlueGeometricMesh(
+  ctx: CanvasRenderingContext2D,
+  mapPt: (p: Point2D) => { x: number; y: number },
+  pins: AnatomicalPins,
+  rawLandmarks: Point2D[]
+) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(59, 91, 219, 0.72)';
+  ctx.lineWidth = 0.9;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  const drawEdges = (pairs: Array<[Point2D, Point2D]>) => {
+    ctx.beginPath();
+    for (const [a, b] of pairs) {
+      const pa = mapPt(a);
+      const pb = mapPt(b);
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+    }
+    ctx.stroke();
+  };
+
+  if (rawLandmarks.length >= 468) {
+    // Faceted anatomical triangulation across MediaPipe landmarks matching reference mesh
+    const idxEdges: Array<[number, number]> = [
+      // Forehead crown & upper frame
+      [10, 338], [338, 297], [297, 332], [332, 284], [284, 251], [251, 389], [389, 356], [356, 454],
+      [10, 109], [109, 67], [67, 103], [103, 54], [54, 21], [21, 162], [162, 127], [127, 234],
+      [10, 151], [151, 9], [9, 168], [168, 6], [6, 197], [197, 195], [195, 5], [5, 4], [4, 1], [1, 2],
+      [109, 151], [338, 151], [67, 107], [336, 297], [103, 105], [334, 332], [54, 70], [300, 284],
+      // Brows & upper orbital Web
+      [107, 105], [105, 70], [70, 46], [46, 33], [107, 9], [9, 336], [336, 334], [334, 300], [300, 276], [276, 263],
+      [107, 55], [55, 193], [193, 168], [336, 285], [285, 417], [417, 168],
+      [105, 159], [70, 33], [334, 386], [300, 263],
+      // Eyes & cheek triangulation
+      [33, 159], [159, 133], [133, 145], [145, 33],
+      [362, 386], [386, 263], [263, 374], [374, 362],
+      [133, 168], [362, 168], [133, 6], [362, 6],
+      [33, 127], [33, 234], [33, 116], [116, 123], [123, 234], [145, 116], [145, 50], [50, 123],
+      [263, 356], [263, 454], [263, 345], [345, 352], [352, 454], [374, 345], [374, 280], [280, 352],
+      // Nose & midface facets
+      [6, 102], [6, 331], [195, 102], [195, 331], [4, 102], [4, 331], [102, 2], [331, 2],
+      [133, 102], [362, 331], [145, 102], [374, 331], [50, 102], [280, 331],
+      [50, 205], [205, 102], [280, 425], [425, 331],
+      // Mouth & cheek-to-jaw mesh
+      [2, 0], [0, 13], [13, 14], [14, 17], [17, 152],
+      [2, 61], [2, 291], [0, 61], [0, 291], [61, 17], [291, 17], [61, 152], [291, 152],
+      [102, 61], [331, 291], [205, 61], [425, 291], [50, 207], [280, 427], [207, 61], [427, 291],
+      // Jawline & lower oval
+      [234, 93], [93, 132], [132, 58], [58, 172], [172, 136], [136, 150], [150, 149], [149, 176], [176, 148], [148, 152],
+      [454, 323], [323, 361], [361, 288], [288, 397], [397, 365], [365, 379], [379, 378], [378, 400], [400, 377], [377, 152],
+      [234, 205], [132, 61], [172, 61], [172, 17], [136, 152], [172, 152],
+      [454, 425], [361, 291], [397, 291], [397, 17], [365, 152], [397, 152],
+    ];
+    const pairs: Array<[Point2D, Point2D]> = [];
+    for (const [ia, ib] of idxEdges) {
+      const a = rawLandmarks[ia];
+      const b = rawLandmarks[ib];
+      if (a && b) pairs.push([a, b]);
+    }
+    drawEdges(pairs);
+  } else {
+    // Clean geometric wireframe from AnatomicalPins
+    const p = pins;
+    drawEdges([
+      [p.foreheadLeft, p.trichion], [p.trichion, p.foreheadRight],
+      [p.foreheadLeft, p.glabella], [p.foreheadRight, p.glabella], [p.trichion, p.glabella],
+      [p.foreheadLeft, p.browLeftPeak], [p.foreheadRight, p.browRightPeak],
+      [p.foreheadLeft, p.zygionLeft], [p.foreheadRight, p.zygionRight],
+      [p.glabella, p.nasion], [p.nasion, p.noseTip], [p.noseTip, p.subnasale],
+      [p.browLeftInner, p.browLeftPeak], [p.browLeftPeak, p.browLeftOuter],
+      [p.browRightInner, p.browRightPeak], [p.browRightPeak, p.browRightOuter],
+      [p.browLeftInner, p.glabella], [p.browRightInner, p.glabella],
+      [p.browLeftOuter, p.eyeLeftOuter], [p.browRightOuter, p.eyeRightOuter],
+      [p.eyeLeftOuter, p.eyeLeftTop], [p.eyeLeftTop, p.eyeLeftInner], [p.eyeLeftInner, p.eyeLeftBottom], [p.eyeLeftBottom, p.eyeLeftOuter],
+      [p.eyeRightInner, p.eyeRightTop], [p.eyeRightTop, p.eyeRightOuter], [p.eyeRightOuter, p.eyeRightBottom], [p.eyeRightBottom, p.eyeRightInner],
+      [p.eyeLeftInner, p.nasion], [p.eyeRightInner, p.nasion],
+      [p.eyeLeftOuter, p.zygionLeft], [p.eyeRightOuter, p.zygionRight],
+      [p.eyeLeftBottom, p.noseAlarLeft], [p.eyeRightBottom, p.noseAlarRight],
+      [p.nasion, p.noseAlarLeft], [p.nasion, p.noseAlarRight],
+      [p.noseTip, p.noseAlarLeft], [p.noseTip, p.noseAlarRight],
+      [p.noseAlarLeft, p.subnasale], [p.noseAlarRight, p.subnasale],
+      [p.zygionLeft, p.noseAlarLeft], [p.zygionRight, p.noseAlarRight],
+      [p.zygionLeft, p.mouthLeft], [p.zygionRight, p.mouthRight],
+      [p.zygionLeft, p.gonionLeft], [p.zygionRight, p.gonionRight],
+      [p.subnasale, p.upperLipTop], [p.upperLipTop, p.stomion], [p.stomion, p.lowerLipBottom], [p.lowerLipBottom, p.menton],
+      [p.noseAlarLeft, p.mouthLeft], [p.noseAlarRight, p.mouthRight],
+      [p.mouthLeft, p.upperLipTop], [p.upperLipTop, p.mouthRight],
+      [p.mouthLeft, p.stomion], [p.stomion, p.mouthRight],
+      [p.mouthLeft, p.lowerLipBottom], [p.lowerLipBottom, p.mouthRight],
+      [p.gonionLeft, p.mouthLeft], [p.gonionRight, p.mouthRight],
+      [p.gonionLeft, p.menton], [p.gonionRight, p.menton],
+      [p.mouthLeft, p.menton], [p.mouthRight, p.menton],
+    ]);
+  }
+  ctx.restore();
 }

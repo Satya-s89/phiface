@@ -13,7 +13,7 @@ export const RatioCard: React.FC<RatioCardProps> = ({ metric }) => {
   const totalScale = scaleMax - scaleMin;
 
   const toPct = (v: number) =>
-    Math.max(2, Math.min(98, ((v - scaleMin) / totalScale) * 100));
+    Math.max(3, Math.min(97, ((v - scaleMin) / totalScale) * 100));
 
   const idealStartPct = toPct(idealMin);
   const idealWidthPct = Math.max(6, toPct(idealMax) - idealStartPct);
@@ -21,29 +21,17 @@ export const RatioCard: React.FC<RatioCardProps> = ({ metric }) => {
 
   const inRange = metric.value >= idealMin && metric.value <= idealMax;
   const positionHint = inRange
-    ? 'Within balanced range'
+    ? 'OPTIMAL RANGE'
     : metric.value < idealMin
-      ? 'Slightly below range'
-      : 'Slightly above range';
-
-  const badgeStyles =
-    metric.status === 'harmonic'
-      ? 'bg-emerald-400/12 text-emerald-300 border-emerald-400/25'
-      : metric.status === 'slight-variance'
-        ? 'bg-amber-400/12 text-amber-300 border-amber-400/25'
-        : 'bg-sky-400/12 text-sky-300 border-sky-400/25';
+      ? 'BELOW TARGET'
+      : 'ABOVE TARGET';
 
   const statusLabel =
     metric.status === 'harmonic'
-      ? 'Balanced'
+      ? 'OPTIMAL'
       : metric.status === 'slight-variance'
-        ? 'Slight Shift'
-        : 'Distinctive';
-
-  const markerColor =
-    metric.status === 'harmonic'
-      ? 'bg-emerald-300 shadow-[0_0_10px_rgba(52,211,153,0.9)]'
-      : 'bg-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.9)]';
+        ? 'SLIGHT SHIFT'
+        : 'DISTINCTIVE';
 
   const formattedVal =
     metric.unit === '%' || metric.unit === '°'
@@ -56,53 +44,49 @@ export const RatioCard: React.FC<RatioCardProps> = ({ metric }) => {
       : `${idealMin.toFixed(2)}–${idealMax.toFixed(2)}`;
 
   return (
-    <div className="studio-card rounded-xl p-3.5 transition-all hover:border-white/[0.12]">
+    <div className="bento-card rounded-md p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h4 className="text-[13px] font-semibold text-slate-100">
+          <div className="flex flex-wrap items-center gap-2">
+            <h4 className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#181c22]">
               {metric.name}
             </h4>
             {metric.phiAlignment !== undefined && (
-              <span className="rounded-md border border-amber-400/25 bg-amber-400/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-amber-300 tabular-nums">
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#5f747d]">
                 φ {metric.phiAlignment}%
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#68737d]">
             {metric.interpretation}
           </p>
         </div>
 
         <div className="shrink-0 text-right">
-          <div className="font-mono text-base font-bold text-white tabular-nums">
+          <div className="font-mono text-base font-semibold text-[#181c22] tabular-nums">
             {formattedVal}
           </div>
-          <span
-            className={`mt-1 inline-block rounded-full border px-2 py-0.5 text-[10px] font-medium ${badgeStyles}`}
-          >
+          <span className="mt-0.5 inline-block text-[9.5px] font-semibold uppercase tracking-wider text-[#5f747d]">
             {statusLabel}
           </span>
         </div>
       </div>
 
-      {/* Clear Visual Range Bar */}
-      <div className="mt-3">
-        <div className="relative h-2 w-full rounded-full bg-slate-900/90 ring-1 ring-white/[0.05]">
+      {/* Reference-style light track with dark square marker */}
+      <div className="relative mt-4 pt-3">
+        <div
+          className="absolute top-0 h-2.5 w-2.5 -translate-x-1/2 rounded-[1px] bg-[#181c22]"
+          style={{ left: `${markerPct}%` }}
+        />
+        <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-[#e6eaec]">
           <div
-            className="absolute inset-y-0 rounded-full bg-emerald-400/25 ring-1 ring-emerald-400/35"
+            className="absolute inset-y-0 rounded-full bg-[#7f939c]/45"
             style={{ left: `${idealStartPct}%`, width: `${idealWidthPct}%` }}
           />
-          <div
-            className={`absolute top-1/2 h-3.5 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full transition-all ${markerColor}`}
-            style={{ left: `${markerPct}%` }}
-          />
         </div>
-        <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-500 tabular-nums">
+        <div className="mt-1.5 flex items-center justify-between text-[9.5px] uppercase tracking-wider text-[#68737d] tabular-nums">
           <span>Target: {formattedRange}</span>
-          <span className={inRange ? 'text-emerald-400/80' : 'text-slate-400'}>
-            {positionHint}
-          </span>
+          <span>{positionHint}</span>
         </div>
       </div>
     </div>

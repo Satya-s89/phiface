@@ -40,7 +40,7 @@ export const CompareTab: React.FC<CompareTabProps> = ({
     if (currentAnalysis) {
       list.push({
         id: '__current__',
-        label: 'Current Live Canvas',
+        label: 'Current Live Photo',
         dateKey: 'Live',
         thumbnail: currentThumbnail,
         analysis: currentAnalysis,
@@ -60,15 +60,14 @@ export const CompareTab: React.FC<CompareTabProps> = ({
 
   if (options.length < 2) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-800 bg-[#0e131d]/60 p-6 text-center">
-        <GitCompareArrows className="mx-auto h-8 w-8 text-slate-600" />
-        <h3 className="mt-3 text-sm font-semibold text-white">
-          Need At Least Two Analyses to Compare
+      <div className="bento-card mx-auto max-w-2xl rounded-md p-8 text-center">
+        <GitCompareArrows className="mx-auto h-8 w-8 text-[#5f747d]" />
+        <h3 className="mt-3 text-xs font-semibold uppercase tracking-wider text-[#181c22]">
+          Need At Least Two Check-Ins to Compare
         </h3>
-        <p className="mt-1.5 text-xs text-slate-400">
-          Save a report in the <strong className="text-slate-200">Tracker</strong> tab
-          (or load the 7-Day Sample Log) and upload/analyze another photo to compare them
-          side-by-side.
+        <p className="mt-1.5 text-xs text-[#68737d]">
+          Save a report in the <strong>Daily Log</strong> tab (or load the 7-Day Sample
+          Log) and upload another photo to compare them side-by-side.
         </p>
       </div>
     );
@@ -91,39 +90,39 @@ export const CompareTab: React.FC<CompareTabProps> = ({
       label: 'Harmony Score',
       valA: A.overallHarmonyScore,
       valB: B.overallHarmonyScore,
-      unit: '',
+      unit: '%',
       decimals: 0,
     },
     {
-      label: 'Golden Ratio (φ) Match',
+      label: 'Golden Ratio',
       valA: A.goldenRatioIndex,
       valB: B.goldenRatioIndex,
       unit: '%',
       decimals: 0,
     },
     {
-      label: 'Bilateral Symmetry',
+      label: 'Facial Symmetry',
       valA: A.symmetry.overallScore,
       valB: B.symmetry.overallScore,
       unit: '%',
       decimals: 0,
     },
     {
-      label: 'Thirds Balance',
+      label: 'Thirds Alignment',
       valA: A.thirds.balanceScore,
       valB: B.thirds.balanceScore,
-      unit: '/100',
+      unit: '%',
       decimals: 0,
     },
     {
-      label: 'Fifths Balance',
+      label: 'Fifths Alignment',
       valA: A.fifths.balanceScore,
       valB: B.fifths.balanceScore,
-      unit: '/100',
+      unit: '%',
       decimals: 0,
     },
     {
-      label: 'Mean Canthal Tilt',
+      label: 'Eye Tilt',
       valA: (A.canthalTiltLeftDeg + A.canthalTiltRightDeg) / 2,
       valB: (B.canthalTiltLeftDeg + B.canthalTiltRightDeg) / 2,
       unit: '°',
@@ -131,7 +130,6 @@ export const CompareTab: React.FC<CompareTabProps> = ({
     },
   ];
 
-  // Match all individual ratios by id
   const ratioRows = A.ratios.map((ra) => {
     const rb = B.ratios.find((r) => r.id === ra.id);
     return {
@@ -144,7 +142,6 @@ export const CompareTab: React.FC<CompareTabProps> = ({
     };
   });
 
-  // Symmetry regions
   const symRows = A.symmetry.regions.map((ra) => {
     const rb = B.symmetry.regions.find((r) => r.region === ra.region);
     return {
@@ -155,17 +152,17 @@ export const CompareTab: React.FC<CompareTabProps> = ({
   });
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-[1600px] space-y-3.5">
       {/* Selector Bar */}
-      <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-slate-800/85 bg-[#0e131d] p-3 sm:grid-cols-11 sm:items-center">
+      <div className="bento-card grid grid-cols-1 gap-2.5 rounded-md p-4 sm:grid-cols-11 sm:items-center">
         <div className="sm:col-span-5">
-          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Baseline (A)
+          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#68737d]">
+            BASELINE (A)
           </label>
           <select
             value={entryA.id}
             onChange={(e) => onSelectA(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white outline-none focus:border-amber-400"
+            className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-[#181c22] outline-none"
           >
             {options.map((o) => (
               <option key={o.id} value={o.id}>
@@ -183,20 +180,20 @@ export const CompareTab: React.FC<CompareTabProps> = ({
               onSelectA(entryB.id);
               onSelectB(entryA.id);
             }}
-            className="rounded-lg border border-slate-700/80 bg-slate-900 p-1.5 text-amber-300 transition hover:bg-slate-800 hover:text-amber-200"
+            className="rounded border border-slate-300 bg-slate-50 p-1.5 text-[#181c22] transition hover:bg-slate-100"
           >
             <ArrowLeftRight className="h-3.5 w-3.5" />
           </button>
         </div>
 
         <div className="sm:col-span-5">
-          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-            Comparison (B)
+          <label className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-[#68737d]">
+            COMPARISON (B)
           </label>
           <select
             value={entryB.id}
             onChange={(e) => onSelectB(e.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white outline-none focus:border-amber-400"
+            className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-[#181c22] outline-none"
           >
             {options.map((o) => (
               <option key={o.id} value={o.id}>
@@ -207,21 +204,18 @@ export const CompareTab: React.FC<CompareTabProps> = ({
         </div>
       </div>
 
-      {/* Side-by-Side Visual Preview */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* Side-by-Side Previews + Net Shift */}
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
         {[
-          { tag: 'Baseline A', entry: entryA },
-          { tag: 'Target B', entry: entryB },
+          { tag: 'BASELINE A', entry: entryA },
+          { tag: 'TARGET B', entry: entryB },
         ].map(({ tag, entry }) => (
-          <div
-            key={tag}
-            className="overflow-hidden rounded-xl border border-slate-800 bg-[#0e131d] p-2.5"
-          >
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="font-semibold text-amber-300">{tag}</span>
-              <span className="font-mono text-slate-400">{entry.dateKey}</span>
+          <div key={tag} className="bento-card rounded-md p-3.5">
+            <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider">
+              <span className="text-[#5f747d]">{tag}</span>
+              <span className="font-mono text-[#68737d]">{entry.dateKey}</span>
             </div>
-            <div className="mt-2 aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-800 bg-slate-900">
+            <div className="mt-2 aspect-[4/3] w-full overflow-hidden rounded border border-slate-200 bg-[#f8f9fa]">
               {entry.thumbnail ? (
                 <img
                   src={entry.thumbnail}
@@ -229,120 +223,125 @@ export const CompareTab: React.FC<CompareTabProps> = ({
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full items-center justify-center text-xs text-slate-500">
-                  Calibration Pin Data
+                <div className="flex h-full items-center justify-center text-xs text-[#68737d]">
+                  Sample Geometry Data
                 </div>
               )}
             </div>
             <div className="mt-2 flex items-center justify-between text-xs">
-              <span className="truncate font-medium text-slate-200">
+              <span className="font-medium text-[#181c22]">
                 {entry.analysis.faceShape.shape}
               </span>
-              <span className="font-mono font-bold text-white">
-                {entry.analysis.overallHarmonyScore} / 100
+              <span className="font-mono font-semibold text-[#181c22]">
+                {entry.analysis.overallHarmonyScore}%
               </span>
             </div>
           </div>
         ))}
-      </div>
 
-      {/* Net Shift Summary Banner */}
-      <div className="studio-card grid grid-cols-3 gap-2 rounded-xl p-3 text-center">
-        {[
-          {
-            label: 'Harmony Shift',
-            delta: B.overallHarmonyScore - A.overallHarmonyScore,
-            unit: '',
-          },
-          {
-            label: 'Symmetry Shift',
-            delta: B.symmetry.overallScore - A.symmetry.overallScore,
-            unit: '%',
-          },
-          {
-            label: 'Golden φ Shift',
-            delta: B.goldenRatioIndex - A.goldenRatioIndex,
-            unit: '%',
-          },
-        ].map((item) => (
-          <div key={item.label}>
-            <div className="text-[10px] text-slate-400">{item.label}</div>
-            <div
-              className={`mt-0.5 font-mono text-base font-bold tabular-nums ${
-                item.delta > 0
-                  ? 'text-emerald-300'
-                  : item.delta < 0
-                    ? 'text-rose-300'
-                    : 'text-slate-300'
-              }`}
-            >
-              {item.delta > 0 ? '+' : ''}
-              {item.delta}
-              {item.unit}
-            </div>
+        {/* Net Shift Summary Card */}
+        <div className="bento-card flex flex-col justify-center gap-3 rounded-md p-4">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#68737d]">
+            NET CHANGE (A → B)
           </div>
-        ))}
+          {[
+            {
+              label: 'Harmony',
+              delta: B.overallHarmonyScore - A.overallHarmonyScore,
+              unit: '%',
+            },
+            {
+              label: 'Symmetry',
+              delta: B.symmetry.overallScore - A.symmetry.overallScore,
+              unit: '%',
+            },
+            {
+              label: 'Golden Ratio',
+              delta: B.goldenRatioIndex - A.goldenRatioIndex,
+              unit: '%',
+            },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="flex items-center justify-between border-b border-slate-100 pb-2 last:border-b-0 last:pb-0"
+            >
+              <span className="text-xs font-medium text-[#68737d]">{item.label}</span>
+              <span
+                className={`font-mono text-lg font-semibold tabular-nums ${
+                  item.delta > 0
+                    ? 'text-emerald-700'
+                    : item.delta < 0
+                      ? 'text-rose-700'
+                      : 'text-[#181c22]'
+                }`}
+              >
+                {item.delta > 0 ? '+' : ''}
+                {item.delta}
+                {item.unit}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* Angle Consistency Warning */}
       {angleWarning && (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+        <div className="flex items-start gap-2 rounded border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
           <div>
             Camera angle shifted between A and B (Δ Yaw {yawDiff.toFixed(1)}°, Δ Pitch{' '}
-            {pitchDiff.toFixed(1)}°). Some ratio differences may reflect head angle rather
-            than facial changes.
+            {pitchDiff.toFixed(1)}°). Keep straight-on eye-level framing for cleanest
+            comparisons.
           </div>
         </div>
       )}
 
-      {/* Core Indices Delta Table */}
-      <div className="rounded-xl border border-slate-800/85 bg-[#0e131d] p-3.5">
-        <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Core Scores Comparison
-        </h4>
-        <div className="space-y-1.5">
-          {summaryRows.map((row) => (
-            <DeltaRow key={row.label} {...row} />
-          ))}
+      {/* Delta Tables */}
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-3">
+        <div className="bento-card rounded-md p-4">
+          <h4 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#181c22]">
+            CORE SCORES
+          </h4>
+          <div className="space-y-1.5">
+            {summaryRows.map((row) => (
+              <DeltaRow key={row.label} {...row} />
+            ))}
+          </div>
         </div>
-      </div>
 
-      {/* Detailed Facial Ratios Delta Table */}
-      <div className="rounded-xl border border-slate-800/85 bg-[#0e131d] p-3.5">
-        <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          All Geometric Ratios (A vs B)
-        </h4>
-        <div className="space-y-1.5">
-          {ratioRows.map((row) => (
-            <DeltaRow
-              key={row.id}
-              label={row.name}
-              valA={row.valA}
-              valB={row.valB}
-              unit={row.unit}
-              decimals={row.decimals}
-            />
-          ))}
+        <div className="bento-card rounded-md p-4">
+          <h4 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#181c22]">
+            FACIAL RATIOS
+          </h4>
+          <div className="space-y-1.5">
+            {ratioRows.slice(0, 8).map((row) => (
+              <DeltaRow
+                key={row.id}
+                label={row.name}
+                valA={row.valA}
+                valB={row.valB}
+                unit={row.unit}
+                decimals={row.decimals}
+              />
+            ))}
+          </div>
         </div>
-      </div>
 
-      {/* Symmetry Region Delta */}
-      <div className="rounded-xl border border-slate-800/85 bg-[#0e131d] p-3.5">
-        <h4 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          Symmetry Regions (A vs B)
-        </h4>
-        <div className="space-y-1.5">
-          {symRows.map((row) => (
-            <DeltaRow
-              key={row.region}
-              label={row.region}
-              valA={row.valA}
-              valB={row.valB}
-              unit="%"
-              decimals={0}
-            />
-          ))}
+        <div className="bento-card rounded-md p-4">
+          <h4 className="mb-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#181c22]">
+            SYMMETRY BY FEATURE
+          </h4>
+          <div className="space-y-1.5">
+            {symRows.map((row) => (
+              <DeltaRow
+                key={row.region}
+                label={row.region}
+                valA={row.valA}
+                valB={row.valB}
+                unit="%"
+                decimals={0}
+              />
+            ))}
+          </div>
         </div>
       </div>
     </div>
@@ -361,23 +360,23 @@ const DeltaRow: React.FC<{
   const sign = delta > 0 ? '+' : '';
 
   return (
-    <div className="grid grid-cols-12 items-center gap-2 rounded-lg bg-slate-900/55 px-2.5 py-1.5 text-xs">
-      <div className="col-span-5 truncate font-medium text-slate-200">{label}</div>
-      <div className="col-span-2 text-right font-mono text-slate-400">
+    <div className="grid grid-cols-12 items-center gap-1 rounded bg-[#f8f9fa] px-2.5 py-1.5 text-[11px]">
+      <div className="col-span-5 truncate font-medium text-[#181c22]">{label}</div>
+      <div className="col-span-2 text-right font-mono text-[#68737d] tabular-nums">
         {valA.toFixed(decimals)}
         {unit}
       </div>
-      <div className="col-span-2 text-right font-mono font-semibold text-white">
+      <div className="col-span-2 text-right font-mono font-semibold text-[#181c22] tabular-nums">
         {valB.toFixed(decimals)}
         {unit}
       </div>
       <div
-        className={`col-span-3 flex items-center justify-end gap-1 font-mono font-semibold ${
+        className={`col-span-3 flex items-center justify-end gap-0.5 font-mono font-semibold tabular-nums ${
           isFlat
-            ? 'text-slate-500'
+            ? 'text-[#68737d]'
             : delta > 0
-              ? 'text-emerald-300'
-              : 'text-rose-300'
+              ? 'text-emerald-700'
+              : 'text-rose-700'
         }`}
       >
         {!isFlat &&

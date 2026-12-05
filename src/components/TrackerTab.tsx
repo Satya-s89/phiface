@@ -55,58 +55,58 @@ const TREND_METRICS: Array<{
   {
     key: 'harmony',
     label: 'Harmony Score',
-    unit: '/100',
-    color: '#fbbf24',
+    unit: '%',
+    color: '#5f747d',
     extract: (r) => r.analysis.overallHarmonyScore,
   },
   {
     key: 'symmetry',
-    label: 'Bilateral Symmetry',
+    label: 'Facial Symmetry',
     unit: '%',
-    color: '#34d399',
+    color: '#3b5bdb',
     extract: (r) => r.analysis.symmetry.overallScore,
   },
   {
     key: 'golden',
-    label: 'Golden Ratio (φ)',
+    label: 'Golden Ratio',
     unit: '%',
-    color: '#38bdf8',
+    color: '#181c22',
     extract: (r) => r.analysis.goldenRatioIndex,
   },
   {
     key: 'canthal',
-    label: 'Mean Canthal Tilt',
+    label: 'Eye Tilt',
     unit: '°',
-    color: '#a78bfa',
+    color: '#5f747d',
     extract: (r) =>
       (r.analysis.canthalTiltLeftDeg + r.analysis.canthalTiltRightDeg) / 2,
   },
   {
     key: 'fwhr',
-    label: 'fWHR',
+    label: 'Face Breadth',
     unit: ':1',
-    color: '#fb7185',
+    color: '#5f747d',
     extract: (r) => getRatioValue(r.analysis, 'fwhr') ?? 0,
   },
   {
     key: 'jawCheek',
-    label: 'Jaw : Cheekbone',
+    label: 'Jaw : Cheek',
     unit: ':1',
-    color: '#2dd4bf',
+    color: '#5f747d',
     extract: (r) => getRatioValue(r.analysis, 'jaw-to-cheek') ?? 0,
   },
   {
     key: 'midface',
     label: 'Midface Ratio',
     unit: ':1',
-    color: '#f472b6',
+    color: '#5f747d',
     extract: (r) => getRatioValue(r.analysis, 'midface-ratio') ?? 0,
   },
   {
     key: 'thirdsBalance',
     label: 'Thirds Balance',
-    unit: '/100',
-    color: '#facc15',
+    unit: '%',
+    color: '#5f747d',
     extract: (r) => r.analysis.thirds.balanceScore,
   },
 ];
@@ -133,7 +133,6 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
 
   const stats = useMemo(() => computeTrackingStats(reports), [reports]);
 
-  // Sort ascending for chronological charts
   const ascReports = useMemo(
     () => [...reports].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
     [reports]
@@ -154,7 +153,6 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   const activeMetric =
     TREND_METRICS.find((m) => m.key === selectedMetricKey) ?? TREND_METRICS[0];
 
-  // Last 14 calendar days check-in strip
   const last14Days = useMemo(() => {
     const loggedDays = new Set(reports.map((r) => r.dateKey));
     const days: Array<{ dateKey: string; label: string; logged: boolean }> = [];
@@ -223,7 +221,6 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
     e.target.value = '';
   };
 
-  // Chart calculations
   const chartData = useMemo(() => {
     const values = ascReports.map((r) => ({
       report: r,
@@ -240,7 +237,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   }, [ascReports, activeMetric]);
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-[1600px] space-y-3.5">
       <input
         ref={importRef}
         type="file"
@@ -250,20 +247,20 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
       />
 
       {/* Header Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/85 bg-[#0e131d] p-3">
+      <div className="bento-card flex flex-wrap items-center justify-between gap-2 rounded-md p-4">
         <div>
-          <h3 className="text-sm font-semibold text-white">
-            Everyday Facial Ratio Tracker
+          <h3 className="text-xs font-semibold uppercase tracking-[0.08em] text-[#181c22]">
+            DAILY PROGRESS &amp; CHECK-IN LOG
           </h3>
-          <p className="text-xs text-slate-400">
-            Save daily check-ins, track symmetry & proportion trends, and compare days
+          <p className="mt-0.5 text-xs text-[#68737d]">
+            Save daily check-ins, pin your baseline, and track changes over time
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {hasActiveAnalysis && (
             <button
               onClick={onSaveCurrentClick}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-300"
+              className="inline-flex items-center gap-1.5 rounded bg-[#181c22] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800"
             >
               <CalendarCheck className="h-3.5 w-3.5" />
               Save Today&apos;s Check-In
@@ -272,59 +269,51 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
           {reports.length === 0 && (
             <button
               onClick={onSeedSampleWeek}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20"
+              className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-[#181c22] transition hover:bg-slate-100"
             >
-              <Sparkles className="h-3.5 w-3.5" />
+              <Sparkles className="h-3.5 w-3.5 text-[#5f747d]" />
               Load 7-Day Sample Log
             </button>
           )}
         </div>
       </div>
 
-      {/* KPI Streak & Delta Cards */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-xl border border-slate-800 bg-[#0e131d] p-3">
-          <div className="flex items-center gap-1 text-[11px] text-slate-400">
-            <Flame className="h-3.5 w-3.5 text-amber-400" />
-            Day Streak
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="bento-card rounded-md p-4">
+          <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#68737d]">
+            <Flame className="h-3.5 w-3.5 text-[#5f747d]" />
+            DAY STREAK
           </div>
-          <div className="mt-1 font-mono text-xl font-bold text-white">
+          <div className="mt-1 font-mono text-2xl font-medium text-[#181c22] tabular-nums">
             {stats.currentStreak}
-            <span className="ml-1 text-xs font-normal text-slate-400">days</span>
+            <span className="ml-1 text-xs text-[#68737d]">days</span>
           </div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0e131d] p-3">
-          <div className="text-[11px] text-slate-400">Total Reports</div>
-          <div className="mt-1 font-mono text-xl font-bold text-white">
+        <div className="bento-card rounded-md p-4">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#68737d]">
+            TOTAL CHECK-INS
+          </div>
+          <div className="mt-1 font-mono text-2xl font-medium text-[#181c22] tabular-nums">
             {stats.totalReports}
-            <span className="ml-1 text-xs font-normal text-slate-400">
-              ({stats.uniqueDays}d)
-            </span>
+            <span className="ml-1 text-xs text-[#68737d]">({stats.uniqueDays}d)</span>
           </div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0e131d] p-3">
-          <div className="text-[11px] text-slate-400">Harmony Shift</div>
-          <div
-            className={`mt-1 font-mono text-xl font-bold ${
-              (stats.harmonyDeltaFromFirst ?? 0) >= 0
-                ? 'text-emerald-300'
-                : 'text-rose-300'
-            }`}
-          >
+        <div className="bento-card rounded-md p-4">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#68737d]">
+            HARMONY SHIFT
+          </div>
+          <div className="mt-1 font-mono text-2xl font-medium text-[#181c22] tabular-nums">
             {stats.harmonyDeltaFromFirst === null
               ? '—'
-              : `${stats.harmonyDeltaFromFirst >= 0 ? '+' : ''}${stats.harmonyDeltaFromFirst}`}
+              : `${stats.harmonyDeltaFromFirst >= 0 ? '+' : ''}${stats.harmonyDeltaFromFirst}%`}
           </div>
         </div>
-        <div className="rounded-xl border border-slate-800 bg-[#0e131d] p-3">
-          <div className="text-[11px] text-slate-400">Symmetry Shift</div>
-          <div
-            className={`mt-1 font-mono text-xl font-bold ${
-              (stats.symmetryDeltaFromFirst ?? 0) >= 0
-                ? 'text-sky-300'
-                : 'text-rose-300'
-            }`}
-          >
+        <div className="bento-card rounded-md p-4">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-[#68737d]">
+            SYMMETRY SHIFT
+          </div>
+          <div className="mt-1 font-mono text-2xl font-medium text-[#181c22] tabular-nums">
             {stats.symmetryDeltaFromFirst === null
               ? '—'
               : `${stats.symmetryDeltaFromFirst >= 0 ? '+' : ''}${stats.symmetryDeltaFromFirst}%`}
@@ -332,105 +321,113 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
         </div>
       </div>
 
-      {/* 14-Day Check-In Consistency Strip */}
-      <div className="rounded-xl border border-slate-800/85 bg-[#0e131d] p-3.5">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-slate-200">Last 14 Days Consistency</span>
-          <span className="text-[11px] text-slate-400">
-            {last14Days.filter((d) => d.logged).length}/14 days logged
-          </span>
+      {/* 14-Day Grid & Trend Chart */}
+      <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+        <div className="bento-card rounded-md p-4 lg:col-span-4">
+          <div className="flex items-center justify-between text-xs">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#181c22]">
+              LAST 14 DAYS
+            </span>
+            <span className="text-[11px] text-[#68737d] tabular-nums">
+              {last14Days.filter((d) => d.logged).length}/14 logged
+            </span>
+          </div>
+          <div className="mt-3 grid grid-cols-7 gap-1.5">
+            {last14Days.map((day) => (
+              <div
+                key={day.dateKey}
+                title={`${day.dateKey}: ${day.logged ? 'Logged' : 'No entry'}`}
+                className={`flex h-8 items-center justify-center rounded-[2px] font-mono text-[11px] ${
+                  day.logged
+                    ? 'bg-[#6b7f88] font-semibold text-white'
+                    : 'bg-[#f1f3f5] text-[#68737d]'
+                }`}
+              >
+                {day.label}
+              </div>
+            ))}
+          </div>
         </div>
-        <div className="mt-2.5 grid grid-cols-7 gap-1.5 sm:grid-cols-14">
-          {last14Days.map((day) => (
-            <div
-              key={day.dateKey}
-              title={`${day.dateKey}: ${day.logged ? 'Logged' : 'No entry'}`}
-              className={`flex h-7 items-center justify-center rounded-md border font-mono text-[10px] ${
-                day.logged
-                  ? 'border-emerald-400/40 bg-emerald-400/20 font-semibold text-emerald-200'
-                  : 'border-slate-800 bg-slate-900/70 text-slate-500'
-              }`}
-            >
-              {day.label}
+
+        {reports.length > 0 && chartData && (
+          <div className="bento-card rounded-md p-4 lg:col-span-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-[#181c22]">
+                <TrendingUp className="h-4 w-4 text-[#5f747d]" />
+                METRIC TREND OVER TIME
+              </div>
+              <select
+                value={selectedMetricKey}
+                onChange={(e) =>
+                  setSelectedMetricKey(e.target.value as TrendMetricKey)
+                }
+                className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-[#181c22] outline-none"
+              >
+                {TREND_METRICS.map((m) => (
+                  <option key={m.key} value={m.key}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
             </div>
-          ))}
-        </div>
+
+            <div className="mt-3">
+              <TrendSvgChart
+                points={chartData.values}
+                min={chartData.min}
+                max={chartData.max}
+                avg={chartData.avg}
+                color={activeMetric.color}
+                unit={activeMetric.unit}
+                hoveredIdx={hoveredIdx}
+                onHover={setHoveredIdx}
+              />
+            </div>
+
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#68737d]">
+              <span>
+                Average:{' '}
+                <strong className="font-mono text-[#181c22]">
+                  {chartData.avg.toFixed(2)}
+                  {activeMetric.unit}
+                </strong>
+              </span>
+              {hoveredIdx !== null && chartData.values[hoveredIdx] ? (
+                <span className="font-mono text-[#181c22]">
+                  {chartData.values[hoveredIdx].report.dateKey} ·{' '}
+                  {chartData.values[hoveredIdx].val.toFixed(2)}
+                  {activeMetric.unit} ({chartData.values[hoveredIdx].report.title})
+                </span>
+              ) : (
+                <span>Hover any point to inspect check-in</span>
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Interactive Trend Chart */}
-      {reports.length > 0 && chartData && (
-        <div className="rounded-xl border border-slate-800/85 bg-[#0e131d] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-sm font-semibold text-white">
-              <TrendingUp className="h-4 w-4 text-amber-300" />
-              Metric Trend Over Time
-            </div>
-            <select
-              value={selectedMetricKey}
-              onChange={(e) =>
-                setSelectedMetricKey(e.target.value as TrendMetricKey)
-              }
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 outline-none focus:border-amber-400"
-            >
-              {TREND_METRICS.map((m) => (
-                <option key={m.key} value={m.key}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="mt-3">
-            <TrendSvgChart
-              points={chartData.values}
-              min={chartData.min}
-              max={chartData.max}
-              avg={chartData.avg}
-              color={activeMetric.color}
-              unit={activeMetric.unit}
-              hoveredIdx={hoveredIdx}
-              onHover={setHoveredIdx}
-            />
-          </div>
-
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-            <span>
-              Mean: <strong className="font-mono text-slate-200">{chartData.avg.toFixed(2)}{activeMetric.unit}</strong>
-            </span>
-            {hoveredIdx !== null && chartData.values[hoveredIdx] ? (
-              <span className="font-mono text-amber-300">
-                {chartData.values[hoveredIdx].report.dateKey} ·{' '}
-                {chartData.values[hoveredIdx].val.toFixed(2)}
-                {activeMetric.unit} ({chartData.values[hoveredIdx].report.title})
-              </span>
-            ) : (
-              <span>Hover any node to inspect day details</span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Search & Data Export Controls */}
+      {/* Filter & Backup Bar */}
       {importFeedback && (
-        <div className="flex items-center justify-between rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
+        <div className="flex items-center justify-between rounded border border-slate-300 bg-white px-3 py-2 text-xs text-[#181c22]">
           <span>{importFeedback}</span>
           <button
             onClick={() => setImportFeedback(null)}
-            className="text-sky-300 hover:text-white"
+            className="font-medium text-[#5f747d] hover:text-[#181c22]"
           >
             Dismiss
           </button>
         </div>
       )}
+
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="relative flex-1 min-w-[180px]">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-500" />
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#68737d]" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Filter reports by date, note, or tag..."
-            className="w-full rounded-lg border border-slate-800 bg-[#0e131d] py-1.5 pl-8 pr-3 text-xs text-slate-200 placeholder:text-slate-500 outline-none focus:border-amber-400"
+            className="w-full rounded border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-[#181c22] placeholder:text-[#68737d] outline-none"
           />
         </div>
         <div className="flex items-center gap-1.5">
@@ -438,28 +435,25 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
             <>
               <button
                 onClick={handleExportCsv}
-                title="Export CSV for Excel / Google Sheets"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800"
+                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-50"
               >
-                <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-300" />
+                <FileSpreadsheet className="h-3.5 w-3.5 text-[#5f747d]" />
                 CSV
               </button>
               <button
                 onClick={handleExportJsonBackup}
-                title="Backup all reports to JSON"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800"
+                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-50"
               >
-                <Download className="h-3.5 w-3.5 text-sky-300" />
+                <Download className="h-3.5 w-3.5 text-[#5f747d]" />
                 Backup
               </button>
             </>
           )}
           <button
             onClick={() => importRef.current?.click()}
-            title="Restore reports from JSON backup"
-            className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-50"
           >
-            <Upload className="h-3.5 w-3.5 text-amber-300" />
+            <Upload className="h-3.5 w-3.5 text-[#5f747d]" />
             Import
           </button>
         </div>
@@ -467,20 +461,19 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
 
       {/* Saved Reports List */}
       {filteredReports.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-800 bg-[#0e131d]/50 p-6 text-center text-xs text-slate-400">
+        <div className="bento-card rounded-md p-8 text-center text-xs text-[#68737d]">
           {reports.length === 0
-            ? 'No saved check-ins yet. Analyze your photo (or try Demo) and click "Save Today\'s Check-In" to start tracking daily progress.'
+            ? 'No saved check-ins yet. Upload a photo or load the Sample Face, then click "Save Check-In" to begin tracking.'
             : 'No reports match your filter.'}
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
           {filteredReports.map((rep) => (
             <div
               key={rep.id}
-              className="flex flex-col gap-3 rounded-xl border border-slate-800/85 bg-[#0e131d] p-3 transition hover:border-slate-700 sm:flex-row sm:items-center"
+              className="bento-card flex items-center gap-3 rounded-md p-3.5"
             >
-              {/* Thumbnail */}
-              <div className="h-16 w-14 shrink-0 overflow-hidden rounded-lg border border-slate-800 bg-slate-900">
+              <div className="h-16 w-14 shrink-0 overflow-hidden rounded border border-slate-200 bg-slate-100">
                 {rep.thumbnailDataUrl ? (
                   <img
                     src={rep.thumbnailDataUrl}
@@ -488,105 +481,82 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center font-mono text-[10px] text-slate-500">
-                    {rep.isDemo ? 'DEMO' : 'PIN'}
+                  <div className="flex h-full w-full items-center justify-center font-mono text-[9px] text-[#68737d]">
+                    {rep.isDemo ? 'SAMPLE' : 'SCAN'}
                   </div>
                 )}
               </div>
 
-              {/* Details */}
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-[11px] font-semibold text-amber-300">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-mono text-[10.5px] font-semibold text-[#5f747d]">
                     {rep.dateKey}
                   </span>
-                  <h4 className="truncate text-sm font-semibold text-white">
+                  <h4 className="truncate text-xs font-semibold text-[#181c22]">
                     {rep.title}
                   </h4>
-                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9.5px] font-medium text-[#68737d]">
                     {rep.analysis.faceShape.shape}
                   </span>
                 </div>
 
-                <div className="mt-1 flex flex-wrap items-center gap-3 font-mono text-[11px] text-slate-300">
-                  <span>Harmony: {rep.analysis.overallHarmonyScore}</span>
-                  <span className="text-emerald-300">
-                    Sym: {rep.analysis.symmetry.overallScore}%
-                  </span>
-                  <span className="text-sky-300">
-                    φ: {rep.analysis.goldenRatioIndex}%
-                  </span>
+                <div className="mt-1 flex flex-wrap items-center gap-3 font-mono text-[11px] text-[#181c22]">
+                  <span>Harmony {rep.analysis.overallHarmonyScore}%</span>
+                  <span>Sym {rep.analysis.symmetry.overallScore}%</span>
+                  <span>φ {rep.analysis.goldenRatioIndex}%</span>
                 </div>
 
                 {rep.notes && (
-                  <p className="mt-1 truncate text-[11px] text-slate-400">
-                    {rep.notes}
-                  </p>
-                )}
-
-                {rep.tags.length > 0 && (
-                  <div className="mt-1.5 flex flex-wrap gap-1">
-                    {rep.tags.map((t) => (
-                      <span
-                        key={t}
-                        className="rounded bg-slate-800/80 px-1.5 py-0.5 text-[10px] text-slate-400"
-                      >
-                        {t}
-                      </span>
-                    ))}
-                  </div>
+                  <p className="mt-1 truncate text-[11px] text-[#68737d]">{rep.notes}</p>
                 )}
               </div>
 
-              {/* Actions */}
-              <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:flex-col sm:items-end">
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => onToggleBaseline(rep.id)}
-                    title={
-                      baselineReportId === rep.id
-                        ? 'Pinned as My Baseline'
-                        : 'Set as My Baseline'
-                    }
-                    className={`rounded-lg p-1 transition ${
-                      baselineReportId === rep.id
-                        ? 'bg-amber-400/20 text-amber-300'
-                        : 'text-slate-500 hover:bg-slate-800 hover:text-amber-300'
-                    }`}
-                  >
-                    <Star
-                      className="h-3.5 w-3.5"
-                      fill={baselineReportId === rep.id ? 'currentColor' : 'none'}
-                    />
-                  </button>
-                  <button
-                    onClick={() => onLoadReportOnCanvas(rep)}
-                    className="rounded-lg bg-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:bg-slate-700"
-                  >
-                    Load
-                  </button>
-                  <button
-                    onClick={() => onOpenFullReport(rep)}
-                    title="View & Export Full Report"
-                    className="rounded-lg bg-amber-400/15 px-2 py-1 text-[11px] font-medium text-amber-300 transition hover:bg-amber-400/25"
-                  >
-                    <FileText className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    onClick={() => onCompareReport(rep.id)}
-                    title="Compare this report"
-                    className="rounded-lg bg-sky-400/15 px-2 py-1 text-[11px] font-medium text-sky-300 transition hover:bg-sky-400/25"
-                  >
-                    <GitCompareArrows className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    onClick={() => onDeleteReport(rep.id)}
-                    title="Delete report"
-                    className="rounded-lg p-1 text-slate-500 transition hover:bg-rose-500/15 hover:text-rose-300"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  onClick={() => onToggleBaseline(rep.id)}
+                  title={
+                    baselineReportId === rep.id
+                      ? 'Pinned as Baseline'
+                      : 'Pin as Baseline'
+                  }
+                  className={`rounded p-1.5 transition ${
+                    baselineReportId === rep.id
+                      ? 'bg-[#181c22] text-white'
+                      : 'text-[#68737d] hover:bg-slate-100'
+                  }`}
+                >
+                  <Star
+                    className="h-3.5 w-3.5"
+                    fill={baselineReportId === rep.id ? 'currentColor' : 'none'}
+                  />
+                </button>
+                <button
+                  onClick={() => onLoadReportOnCanvas(rep)}
+                  className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-medium text-[#181c22] hover:bg-slate-100"
+                >
+                  Load
+                </button>
+                <button
+                  onClick={() => onOpenFullReport(rep)}
+                  title="Export Report"
+                  className="rounded p-1.5 text-[#5f747d] hover:bg-slate-100"
+                >
+                  <FileText className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  onClick={() => onCompareReport(rep.id)}
+                  title="Compare"
+                  className="rounded p-1.5 text-[#3b5bdb] hover:bg-slate-100"
+                >
+                  <GitCompareArrows className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  onClick={() => onDeleteReport(rep.id)}
+                  title="Delete"
+                  className="rounded p-1.5 text-[#68737d] hover:bg-rose-50 hover:text-rose-600"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
               </div>
             </div>
           ))}
@@ -607,7 +577,7 @@ const TrendSvgChart: React.FC<{
   onHover: (idx: number | null) => void;
 }> = ({ points, min, max, avg, color, unit, hoveredIdx, onHover }) => {
   const w = 520;
-  const h = 150;
+  const h = 140;
   const padX = 28;
   const padY = 18;
   const plotW = w - padX * 2;
@@ -636,15 +606,14 @@ const TrendSvgChart: React.FC<{
   return (
     <svg
       viewBox={`0 0 ${w} ${h}`}
-      className="h-40 w-full overflow-visible rounded-lg bg-[#090c12] p-1"
+      className="h-36 w-full overflow-visible rounded bg-[#f8f9fa] p-1"
     >
-      {/* Grid & average line */}
       <line
         x1={padX}
         y1={avgY}
         x2={w - padX}
         y2={avgY}
-        stroke="rgba(148,163,184,0.28)"
+        stroke="rgba(104,115,125,0.35)"
         strokeDasharray="4 4"
         strokeWidth="1"
       />
@@ -652,7 +621,7 @@ const TrendSvgChart: React.FC<{
         x={w - padX}
         y={avgY - 4}
         textAnchor="end"
-        fill="rgba(148,163,184,0.65)"
+        fill="#68737d"
         fontSize="9"
         fontFamily="JetBrains Mono, monospace"
       >
@@ -660,7 +629,7 @@ const TrendSvgChart: React.FC<{
         {unit}
       </text>
 
-      {areaPath && <path d={areaPath} fill={color} fillOpacity="0.12" />}
+      {areaPath && <path d={areaPath} fill={color} fillOpacity="0.14" />}
       {coords.length > 1 && (
         <path
           d={linePath}
@@ -688,7 +657,7 @@ const TrendSvgChart: React.FC<{
                 x2={c.x}
                 y2={padY + plotH}
                 stroke={color}
-                strokeOpacity="0.45"
+                strokeOpacity="0.4"
                 strokeDasharray="3 3"
                 strokeWidth="1"
               />
@@ -697,8 +666,8 @@ const TrendSvgChart: React.FC<{
             <circle
               cx={c.x}
               cy={c.y}
-              r={isHot ? 5.5 : 3.8}
-              fill="#090c12"
+              r={isHot ? 5 : 3.5}
+              fill="#ffffff"
               stroke={color}
               strokeWidth={isHot ? 2.5 : 2}
             />
@@ -709,16 +678,14 @@ const TrendSvgChart: React.FC<{
                   y={Math.max(2, c.y - 26)}
                   width={68}
                   height={18}
-                  rx={5}
-                  fill="#0f172a"
-                  stroke={color}
-                  strokeWidth={1}
+                  rx={3}
+                  fill="#181c22"
                 />
                 <text
                   x={Math.max(38, Math.min(w - 42, c.x))}
                   y={Math.max(14, c.y - 14)}
                   textAnchor="middle"
-                  fill="#f8fafc"
+                  fill="#ffffff"
                   fontSize="9.5"
                   fontWeight="600"
                   fontFamily="JetBrains Mono, monospace"
@@ -733,7 +700,7 @@ const TrendSvgChart: React.FC<{
                 x={c.x}
                 y={h - 3}
                 textAnchor="middle"
-                fill={isHot ? '#f8fafc' : 'rgba(148,163,184,0.65)'}
+                fill={isHot ? '#181c22' : '#68737d'}
                 fontSize="8.5"
                 fontFamily="JetBrains Mono, monospace"
               >

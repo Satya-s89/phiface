@@ -87,20 +87,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-white/[0.08] bg-[#0d121c] shadow-2xl"
+        className="w-full max-w-md overflow-hidden rounded-md border border-slate-200 bg-white shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <User className="h-4 w-4 text-amber-300" />
-            Personalize Your Experience
+        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#181c22]">
+            <User className="h-4 w-4 text-[#5f747d]" />
+            Personalize Profile
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="rounded p-1 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -108,7 +108,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
         <div className="space-y-4 p-4 text-xs">
           <div>
-            <label className="mb-1.5 block font-medium text-slate-300">
+            <label className="mb-1.5 block font-medium text-[#181c22]">
               Your Name (optional)
             </label>
             <input
@@ -117,14 +117,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g., Alex"
               maxLength={32}
-              className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2 text-xs text-white outline-none focus:border-amber-400"
+              className="w-full rounded border border-slate-300 bg-white px-3 py-2 text-xs text-[#181c22] outline-none focus:border-[#5f747d]"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 flex items-center gap-1.5 font-medium text-slate-300">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              What matters most to you?
+            <label className="mb-1.5 flex items-center gap-1.5 font-medium text-[#181c22]">
+              <Sparkles className="h-3.5 w-3.5 text-[#5f747d]" />
+              Primary Focus Goal
             </label>
             <div className="grid grid-cols-2 gap-2">
               {GOAL_OPTIONS.map((g) => {
@@ -134,14 +134,14 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     key={g.id}
                     type="button"
                     onClick={() => setFocusGoal(g.id)}
-                    className={`rounded-xl border p-2.5 text-left transition ${
+                    className={`rounded border p-2.5 text-left transition ${
                       active
-                        ? 'border-amber-400/50 bg-amber-400/12 text-amber-200'
-                        : 'border-white/[0.06] bg-slate-900/60 text-slate-300 hover:border-white/[0.12]'
+                        ? 'border-[#181c22] bg-[#f2f5f6] text-[#181c22]'
+                        : 'border-slate-200 bg-white text-[#68737d] hover:border-slate-300'
                     }`}
                   >
-                    <div className="font-semibold">{g.label}</div>
-                    <div className="mt-0.5 text-[10px] text-slate-400">
+                    <div className="font-semibold text-[#181c22]">{g.label}</div>
+                    <div className="mt-0.5 text-[10px] text-[#68737d]">
                       {g.desc}
                     </div>
                   </button>
@@ -151,7 +151,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </div>
 
           <div>
-            <label className="mb-1.5 block font-medium text-slate-300">
+            <label className="mb-1.5 block font-medium text-[#181c22]">
               Preferred Grooming &amp; Framing Style
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -162,10 +162,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     key={s.id}
                     type="button"
                     onClick={() => setStylePreference(s.id)}
-                    className={`rounded-xl border px-2.5 py-2 text-center text-[11px] font-medium transition ${
+                    className={`rounded border px-2.5 py-2 text-center text-[11px] font-medium transition ${
                       active
-                        ? 'border-emerald-400/50 bg-emerald-400/12 text-emerald-200'
-                        : 'border-white/[0.06] bg-slate-900/60 text-slate-300 hover:border-white/[0.12]'
+                        ? 'border-[#181c22] bg-[#181c22] text-white'
+                        : 'border-slate-200 bg-white text-[#68737d] hover:border-slate-300'
                     }`}
                   >
                     {s.label}
@@ -177,18 +177,18 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
           {reports.length > 0 && (
             <div>
-              <label className="mb-1.5 block font-medium text-slate-300">
-                Baseline Check-In (for automatic progress deltas)
+              <label className="mb-1.5 block font-medium text-[#181c22]">
+                Baseline Check-In
               </label>
               <select
                 value={baselineReportId}
                 onChange={(e) => setBaselineReportId(e.target.value)}
-                className="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-amber-400"
+                className="w-full rounded border border-slate-300 bg-white px-3 py-2 text-xs text-[#181c22] outline-none"
               >
                 <option value="">Oldest saved check-in (default)</option>
                 {reports.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.dateKey} · {r.title} ({r.analysis.overallHarmonyScore}/100)
+                    {r.dateKey} · {r.title} ({r.analysis.overallHarmonyScore}%)
                   </option>
                 ))}
               </select>
@@ -196,20 +196,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-white/[0.06] px-4 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-4 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800"
+            className="rounded border border-slate-300 px-4 py-1.5 text-xs font-medium text-[#68737d] transition hover:bg-slate-50"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-300"
+            className="inline-flex items-center gap-1.5 rounded bg-[#181c22] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800"
           >
             <Check className="h-3.5 w-3.5" />
-            Save Preferences
+            Save
           </button>
         </div>
       </form>

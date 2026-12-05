@@ -76,7 +76,6 @@ export const WebcamModal: React.FC<WebcamModalProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Mirror horizontally so it matches preview
     ctx.translate(canvas.width, 0);
     ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -85,24 +84,24 @@ export const WebcamModal: React.FC<WebcamModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-800 bg-[#0d111a] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <Camera className="h-4 w-4 text-amber-300" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+      <div className="w-full max-w-lg overflow-hidden rounded-md border border-slate-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#181c22]">
+            <Camera className="h-4 w-4 text-[#5f747d]" />
             Capture Front-Facing Portrait
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+            className="rounded p-1 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="relative aspect-[4/3] w-full bg-black">
+        <div className="relative aspect-[4/3] w-full bg-slate-900">
           {error ? (
-            <div className="flex h-full items-center justify-center p-6 text-center text-sm text-rose-300">
+            <div className="flex h-full items-center justify-center p-6 text-center text-sm text-rose-200">
               {error}
             </div>
           ) : (
@@ -113,31 +112,30 @@ export const WebcamModal: React.FC<WebcamModalProps> = ({
                 muted
                 className="h-full w-full -scale-x-100 object-cover"
               />
-              {/* Alignment Oval Overlay */}
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                <div className="h-[72%] w-[45%] rounded-[50%] border-2 border-dashed border-amber-400/60 shadow-[0_0_0_9999px_rgba(0,0,0,0.38)]" />
+                <div className="h-[72%] w-[45%] rounded-[50%] border-2 border-dashed border-white/75 shadow-[0_0_0_9999px_rgba(0,0,0,0.38)]" />
               </div>
-              <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-slate-200 drop-shadow">
+              <div className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-xs text-white drop-shadow">
                 Center your face inside the oval · Look straight ahead · Neutral expression
               </div>
             </>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-800 px-4 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-4 py-3">
           <button
             onClick={onClose}
-            className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-800"
+            className="rounded border border-slate-300 px-4 py-1.5 text-xs font-medium text-[#68737d] transition hover:bg-slate-50"
           >
             Cancel
           </button>
           <button
             disabled={!ready || Boolean(error)}
             onClick={handleCapture}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-300 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded bg-[#181c22] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800 disabled:opacity-40"
           >
             <Camera className="h-3.5 w-3.5" />
-            Capture & Analyze
+            Capture &amp; Analyze
           </button>
         </div>
       </div>

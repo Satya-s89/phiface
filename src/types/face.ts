@@ -165,20 +165,6 @@ export interface SavedFacialReport {
   analysis: FacialAnalysisResult;
 }
 
-export type CanvasViewMode = 'photo' | 'replica' | 'split';
-
-export interface FacePalette {
-  skinBase: string;
-  skinHighlight: string;
-  skinMidShadow: string;
-  skinDeepShadow: string;
-  lipUpper: string;
-  lipLower: string;
-  browHair: string;
-  irisColor: string;
-  scleraTint: string;
-}
-
 export type FocusGoal =
   | 'balance'
   | 'jawline'
@@ -193,6 +179,42 @@ export interface UserProfile {
   stylePreference: StylePreference;
   baselineReportId: string | null;
 }
+
+export type SeasonalPaletteName =
+  | 'Soft Autumn'
+  | 'Deep Autumn'
+  | 'Soft Summer'
+  | 'Cool Summer'
+  | 'Light Spring'
+  | 'Warm Spring'
+  | 'Deep Winter'
+  | 'Bright Winter';
+
+export interface ImageDiagnostics {
+  contrastScore: number; // 0..100 (low -> high contrast)
+  contrastLabel: 'LOW CONTRAST' | 'MEDIUM CONTRAST' | 'HIGH CONTRAST';
+  structureAxis: number; // -1 (masculine) .. +1 (feminine)
+  structureLabel: 'MASCULINE' | 'BALANCED' | 'FEMININE';
+  gridCol: number; // 0..11
+  gridRow: number; // 0..11
+  scleraFreshness: number; // 0..100
+  skinSmoothness: number; // 0..100
+  hairDensity: number; // 0..100
+  lipFullnessPct: number; // 0..100 (scaled against ideal)
+  lipAveragePct: number;
+  lipIdealPct: number;
+  seasonName: SeasonalPaletteName;
+  seasonSwatches: string[]; // 50 hex colors (10 cols x 5 rows)
+  optimizationScore: number; // 0..100
+  radarScores: {
+    skinHealth: number;
+    eyeHarmony: number;
+    lipBalance: number;
+    facialBalance: number;
+    symmetry: number;
+  };
+}
+
 
 
 
