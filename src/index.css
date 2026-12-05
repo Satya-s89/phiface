@@ -11,6 +11,8 @@
     font-family: var(--font-sans);
     background-color: #d6d7d9;
     color: #181c22;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   button,
