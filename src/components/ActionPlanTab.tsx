@@ -8,7 +8,11 @@ import {
   Sparkles,
   UserCheck,
 } from 'lucide-react';
-import type { FacialAnalysisResult, UserProfile } from '../types/face';
+import type {
+  FacialAnalysisResult,
+  ImageDiagnostics,
+  UserProfile,
+} from '../types/face';
 import {
   DAILY_PREP_HABITS,
   generateImprovementPlan,
@@ -20,6 +24,7 @@ import { getLocalDateKey } from '../utils/reportStorage';
 
 interface ActionPlanTabProps {
   analysis: FacialAnalysisResult | null;
+  diagnostics?: ImageDiagnostics | null;
   profile: UserProfile;
 }
 
@@ -50,6 +55,7 @@ const PRIORITY_STYLE: Record<
 
 export const ActionPlanTab: React.FC<ActionPlanTabProps> = ({
   analysis,
+  diagnostics,
   profile,
 }) => {
   const todayKey = getLocalDateKey();
@@ -72,8 +78,11 @@ export const ActionPlanTab: React.FC<ActionPlanTabProps> = ({
   );
 
   const recommendations = useMemo(
-    () => (analysis ? generateImprovementPlan(analysis, profile) : []),
-    [analysis, profile]
+    () =>
+      analysis
+        ? generateImprovementPlan(analysis, profile, diagnostics)
+        : [],
+    [analysis, profile, diagnostics]
   );
 
   return (

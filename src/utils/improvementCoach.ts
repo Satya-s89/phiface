@@ -1,6 +1,7 @@
 import type {
   FaceShapeType,
   FacialAnalysisResult,
+  ImageDiagnostics,
   UserProfile,
 } from '../types/face';
 import { getLocalDateKey, getRatioValue } from './reportStorage';
@@ -229,7 +230,8 @@ export function getPersonalizedHighlights(
 
 export function generateImprovementPlan(
   analysis: FacialAnalysisResult,
-  profile?: UserProfile
+  profile?: UserProfile,
+  diagnostics?: ImageDiagnostics | null
 ): ImprovementRecommendation[] {
   const recs: ImprovementRecommendation[] = [];
   const goal = profile?.focusGoal ?? 'balance';
@@ -372,6 +374,39 @@ export function generateImprovementPlan(
       'Avoid squinting in harsh overhead light during check-in photos so your true eye shape and tilt read accurately.',
     ],
   });
+
+  // 6. Skin Texture, Barrier & Surface Care from Image Diagnostics
+  if (diagnostics) {
+    const activeIssues = diagnostics.skinIssues.filter(
+      (i) => i.severity !== 'optimal'
+    );
+    if (activeIssues.length > 0) {
+      const top = activeIssues[0];
+      recs.push({
+        id: 'skin-surface-care',
+        category: 'lifestyle',
+        priority: top.severity === 'moderate' ? 'high' : 'medium',
+        title: `Skin Routine: ${top.title}`,
+        metricContext: `Texture ${diagnostics.skinOverallScore}% · ${diagnostics.skinTypeEstimate} · ${top.zone}`,
+        whyItMatters: top.summary,
+        whatToDo: activeIssues.slice(0, 3).map((item) => `${item.zone}: ${item.careTip}`),
+      });
+    } else {
+      recs.push({
+        id: 'skin-surface-maintain',
+        category: 'lifestyle',
+        priority: 'maintain',
+        title: 'Skin Texture & Clarity Maintenance',
+        metricContext: `Skin Score ${diagnostics.skinOverallScore}% · ${diagnostics.skinTypeEstimate}`,
+        whyItMatters:
+          'Surface smoothness, tone evenness, and barrier calmness are currently reading well across zones.',
+        whatToDo: [
+          'Keep your morning gentle cleanser + moisturizer + broad-spectrum SPF 50 routine consistent.',
+          'Avoid introducing multiple strong actives at once while texture is already balanced.',
+        ],
+      });
+    }
+  }
 
   // Sort high-priority goal matches first
   const priorityOrder = { high: 0, medium: 1, maintain: 2 };

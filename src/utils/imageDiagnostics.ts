@@ -4,6 +4,9 @@ import type {
   ImageDiagnostics,
   Point2D,
   SeasonalPaletteName,
+  SkinIssueFinding,
+  SkinZoneMetrics,
+  SkinZoneName,
 } from '../types/face';
 import { getRatioValue } from './reportStorage';
 
@@ -70,22 +73,81 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
+function avg(nums: number[]): number {
+  return nums.length === 0 ? 0 : nums.reduce((s, n) => s + n, 0) / nums.length;
+}
+
+interface SkinPatchStats {
+  r: number;
+  g: number;
+  b: number;
+  luma: number;
+  std: number;
+  microTexture: number; // 3x3 high-pass grain/pore metric
+  redExcess: number; // r - 0.5*(g + b)
+  redSpikeRatio: number; // fraction of pixels with localized red spikes above zone mean
+  spotAnomalyRatio: number; // isolated dark/high-contrast spot dots
+  highlightRatio: number; // specular shine fraction
+}
+
+function buildDefaultZones(
+  skinSmoothness: number,
+  underEyeFreshness: number
+): SkinZoneMetrics[] {
+  const makeZone = (
+    zone: SkinZoneName,
+    smooth: number,
+    even: number,
+    red: number,
+    oil: number,
+    clarity: number,
+    note: string
+  ): SkinZoneMetrics => {
+    const score = (smooth + even + red + clarity) / 4;
+    return {
+      zone,
+      smoothness: Math.round(smooth),
+      evenness: Math.round(even),
+      rednessCalmness: Math.round(red),
+      oilControl: Math.round(oil),
+      clarity: Math.round(clarity),
+      status: score >= 78 ? 'Optimal' : score >= 64 ? 'Mild Focus' : 'Needs Care',
+      note,
+    };
+  };
+
+  return [
+    makeZone('Forehead', skinSmoothness, 82, 85, 76, 80, 'Balanced surface texture across upper third.'),
+    makeZone('T-Zone & Nose', skinSmoothness - 3, 79, 80, 72, 76, 'Mild natural shine along nasal bridge.'),
+    makeZone('Left Cheek', skinSmoothness + 2, 83, 82, 84, 83, 'Uniform tone and calm pore structure.'),
+    makeZone('Right Cheek', skinSmoothness + 1, 82, 81, 84, 82, 'Consistent cheek texture and tone match.'),
+    makeZone('Under-Eye', underEyeFreshness, underEyeFreshness, 84, 86, 82, 'Slight natural periorbital shadow depth.'),
+    makeZone('Chin & Jaw', skinSmoothness - 2, 78, 79, 78, 77, 'Clear lower contour with balanced finish.'),
+  ];
+}
+
 export function computeImageDiagnostics(
   analysis: FacialAnalysisResult,
   pins: AnatomicalPins,
   img: HTMLImageElement | null
 ): ImageDiagnostics {
-  // Default baseline metrics for Sample Face / no-image mode
   let skinLuma = 186;
   let warmth = 18;
   let hairLuma = 48;
   let scleraFreshness = 84;
   let skinSmoothness = 78;
   let hairDensity = 80;
+  let toneEvenness = 81;
+  let rednessCalmness = 82;
+  let poreClarity = 80;
+  let tZoneOilControl = 76;
+  let underEyeFreshness = 79;
+  let lipHydration = 82;
+  let zoneScores: SkinZoneMetrics[] = buildDefaultZones(skinSmoothness, underEyeFreshness);
 
   if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
-    const w = 160;
-    const h = 160;
+    const w = 320;
+    const h = 320;
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
@@ -94,37 +156,88 @@ export function computeImageDiagnostics(
       try {
         ctx.drawImage(img, 0, 0, w, h);
 
-        const samplePatch = (pt: Point2D, rad = 3) => {
-          const cx = clamp(Math.round(pt.x * w), rad, w - rad - 1);
-          const cy = clamp(Math.round(pt.y * h), rad, h - rad - 1);
-          const data = ctx.getImageData(
-            cx - rad,
-            cy - rad,
-            rad * 2 + 1,
-            rad * 2 + 1
-          ).data;
-          let r = 0;
-          let g = 0;
-          let b = 0;
+        const samplePatch = (pt: Point2D, rad = 6): SkinPatchStats => {
+          const cx = clamp(Math.round(pt.x * w), rad + 1, w - rad - 2);
+          const cy = clamp(Math.round(pt.y * h), rad + 1, h - rad - 2);
+          const side = rad * 2 + 1;
+          // Grab 1px extra border for clean 3x3 high-pass filtering
+          const data = ctx.getImageData(cx - rad - 1, cy - rad - 1, side + 2, side + 2).data;
+          const stride = side + 2;
+
+          let rSum = 0;
+          let gSum = 0;
+          let bSum = 0;
+          let lumaSum = 0;
           let lumaSq = 0;
+          let redExSum = 0;
           const lumas: number[] = [];
-          const n = data.length / 4;
-          for (let i = 0; i < data.length; i += 4) {
-            r += data[i];
-            g += data[i + 1];
-            b += data[i + 2];
-            const l = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
-            lumas.push(l);
-            lumaSq += l * l;
+          const reds: number[] = [];
+
+          const pxIndex = (gx: number, gy: number) => (gy * stride + gx) * 4;
+          const pxLuma = (idx: number) =>
+            0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+
+          let microSum = 0;
+          let count = 0;
+          let brightCount = 0;
+
+          for (let gy = 1; gy <= side; gy++) {
+            for (let gx = 1; gx <= side; gx++) {
+              const i = pxIndex(gx, gy);
+              const r = data[i];
+              const g = data[i + 1];
+              const b = data[i + 2];
+              const l = pxLuma(i);
+              const redEx = r - 0.5 * (g + b);
+
+              rSum += r;
+              gSum += g;
+              bSum += b;
+              lumaSum += l;
+              lumaSq += l * l;
+              redExSum += redEx;
+              lumas.push(l);
+              reds.push(redEx);
+
+              if (l >= 228) brightCount++;
+
+              // 4-neighbor high-pass Laplacian isolates pores/texture vs lighting gradient
+              const nAvg =
+                (pxLuma(pxIndex(gx - 1, gy)) +
+                  pxLuma(pxIndex(gx + 1, gy)) +
+                  pxLuma(pxIndex(gx, gy - 1)) +
+                  pxLuma(pxIndex(gx, gy + 1))) /
+                4;
+              microSum += Math.abs(l - nAvg);
+              count++;
+            }
           }
-          const avgLuma = lumas.reduce((a, c) => a + c, 0) / Math.max(n, 1);
-          const variance = Math.max(0, lumaSq / Math.max(n, 1) - avgLuma * avgLuma);
+
+          const n = Math.max(count, 1);
+          const avgLuma = lumaSum / n;
+          const avgRedEx = redExSum / n;
+          const variance = Math.max(0, lumaSq / n - avgLuma * avgLuma);
+
+          let redSpikes = 0;
+          let spotAnomalies = 0;
+          for (let k = 0; k < lumas.length; k++) {
+            if (reds[k] - avgRedEx > 9) redSpikes++;
+            if (Math.abs(lumas[k] - avgLuma) > 16 || avgLuma - lumas[k] > 14) {
+              spotAnomalies++;
+            }
+          }
+
           return {
-            r: r / n,
-            g: g / n,
-            b: b / n,
+            r: rSum / n,
+            g: gSum / n,
+            b: bSum / n,
             luma: avgLuma,
             std: Math.sqrt(variance),
+            microTexture: microSum / n,
+            redExcess: avgRedEx,
+            redSpikeRatio: redSpikes / n,
+            spotAnomalyRatio: spotAnomalies / n,
+            highlightRatio: brightCount / n,
           };
         };
 
@@ -133,37 +246,173 @@ export function computeImageDiagnostics(
           y: a.y + (b.y - a.y) * t,
         });
 
-        const cheekL = samplePatch(mid(pins.zygionLeft, pins.noseAlarLeft, 0.45), 4);
-        const cheekR = samplePatch(mid(pins.zygionRight, pins.noseAlarRight, 0.45), 4);
-        const forehead = samplePatch(mid(pins.trichion, pins.glabella, 0.55), 4);
+        const cheekL = samplePatch(mid(pins.zygionLeft, pins.noseAlarLeft, 0.45), 7);
+        const cheekR = samplePatch(mid(pins.zygionRight, pins.noseAlarRight, 0.45), 7);
+        const forehead = samplePatch(mid(pins.trichion, pins.glabella, 0.52), 8);
+        const tZone = samplePatch(mid(pins.glabella, pins.noseTip, 0.62), 5);
+        const chin = samplePatch(mid(pins.stomion, pins.menton, 0.55), 6);
+
+        const underEyeL = samplePatch(
+          {
+            x: pins.pupilLeft.x,
+            y: clamp(pins.pupilLeft.y + (pins.noseTip.y - pins.pupilLeft.y) * 0.34, 0.05, 0.95),
+          },
+          5
+        );
+        const underEyeR = samplePatch(
+          {
+            x: pins.pupilRight.x,
+            y: clamp(pins.pupilRight.y + (pins.noseTip.y - pins.pupilRight.y) * 0.34, 0.05, 0.95),
+          },
+          5
+        );
+
+        const lipCenter = samplePatch(mid(pins.stomion, pins.lowerLipBottom, 0.52), 4);
 
         skinLuma = (cheekL.luma + cheekR.luma + forehead.luma) / 3;
         const avgR = (cheekL.r + cheekR.r + forehead.r) / 3;
         const avgB = (cheekL.b + cheekR.b + forehead.b) / 3;
         warmth = avgR - avgB;
 
-        const avgSkinStd = (cheekL.std + cheekR.std + forehead.std) / 3;
-        skinSmoothness = Math.round(clamp(96 - avgSkinStd * 2.1, 48, 95));
+        const baselineRedEx = avg([cheekL.redExcess, cheekR.redExcess, forehead.redExcess]);
 
-        const browL = samplePatch(pins.browLeftPeak, 2);
-        const browR = samplePatch(pins.browRightPeak, 2);
+        const zoneStatsToMetric = (
+          zone: SkinZoneName,
+          p: SkinPatchStats,
+          isOilProneZone = false
+        ): SkinZoneMetrics => {
+          const smooth = clamp(96 - p.microTexture * 6.8 - p.std * 0.45, 42, 96);
+          const even = clamp(95 - p.std * 1.15 - p.spotAnomalyRatio * 52, 44, 96);
+          // Penalize localized capillary spikes or redness noticeably higher than forehead/cheek baseline
+          const relRedDelta = Math.max(0, p.redExcess - baselineRedEx * 0.92);
+          const red = clamp(95 - relRedDelta * 1.4 - p.redSpikeRatio * 58, 45, 96);
+          const shinePenalty = isOilProneZone
+            ? p.highlightRatio * 70 + Math.max(0, p.luma - skinLuma - 12) * 0.75
+            : p.highlightRatio * 55;
+          const oil = clamp(92 - shinePenalty, 45, 96);
+          const clarity = clamp(96 - p.spotAnomalyRatio * 68 - p.microTexture * 4.2, 42, 96);
+          const composite = (smooth + even + red + clarity) / 4;
+
+          let note = 'Smooth micro-texture with even tonal balance.';
+          if (composite < 66) {
+            if (red < smooth && red < clarity) {
+              note = 'Localized warmth/redness flare detected compared to nearby baseline.';
+            } else if (clarity < smooth) {
+              note = 'Visible pore/spot contrast variation in this zone.';
+            } else {
+              note = 'Elevated surface micro-texture or lighting contrast.';
+            }
+          } else if (isOilProneZone && oil < 72) {
+            note = 'Noticeable specular shine — typical T-zone oil concentration.';
+          } else if (composite < 79) {
+            note = 'Mild texture or tonal shift; gentle evening exfoliation helps.';
+          }
+
+          return {
+            zone,
+            smoothness: Math.round(smooth),
+            evenness: Math.round(even),
+            rednessCalmness: Math.round(red),
+            oilControl: Math.round(oil),
+            clarity: Math.round(clarity),
+            status: composite >= 78 ? 'Optimal' : composite >= 64 ? 'Mild Focus' : 'Needs Care',
+            note,
+          };
+        };
+
+        const underEyeAvgLuma = (underEyeL.luma + underEyeR.luma) / 2;
+        const cheekAvgLuma = (cheekL.luma + cheekR.luma) / 2;
+        const underEyeDrop = Math.max(0, cheekAvgLuma - underEyeAvgLuma);
+        const underEyeBlueTint = Math.max(
+          0,
+          avg([underEyeL.b - underEyeL.r * 0.65, underEyeR.b - underEyeR.r * 0.65]) -
+            (cheekL.b - cheekL.r * 0.65)
+        );
+        underEyeFreshness = Math.round(
+          clamp(93 - underEyeDrop * 0.9 - underEyeBlueTint * 0.45, 45, 96)
+        );
+
+        const underEyeZone: SkinZoneMetrics = {
+          zone: 'Under-Eye',
+          smoothness: Math.round(
+            clamp(94 - avg([underEyeL.microTexture, underEyeR.microTexture]) * 5.8, 45, 96)
+          ),
+          evenness: underEyeFreshness,
+          rednessCalmness: Math.round(
+            clamp(92 - avg([underEyeL.redSpikeRatio, underEyeR.redSpikeRatio]) * 45, 50, 96)
+          ),
+          oilControl: 86,
+          clarity: underEyeFreshness,
+          status:
+            underEyeFreshness >= 78
+              ? 'Optimal'
+              : underEyeFreshness >= 64
+                ? 'Mild Focus'
+                : 'Needs Care',
+          note:
+            underEyeDrop > 16
+              ? 'Darker shadow depth beneath eyes relative to mid-cheeks.'
+              : underEyeDrop > 8
+                ? 'Mild periorbital shadow contrast; hydration & sleep brighten well.'
+                : 'Bright under-eye transition blending smoothly into cheeks.',
+        };
+
+        const zForehead = zoneStatsToMetric('Forehead', forehead, true);
+        const zTZone = zoneStatsToMetric('T-Zone & Nose', tZone, true);
+        const zCheekL = zoneStatsToMetric('Left Cheek', cheekL, false);
+        const zCheekR = zoneStatsToMetric('Right Cheek', cheekR, false);
+        const zChin = zoneStatsToMetric('Chin & Jaw', chin, false);
+
+        zoneScores = [zForehead, zTZone, zCheekL, zCheekR, underEyeZone, zChin];
+
+        // Global skin metrics
+        const macroColorVariance =
+          Math.abs(cheekL.luma - cheekR.luma) * 0.4 +
+          Math.abs(forehead.luma - cheekAvgLuma) * 0.35 +
+          Math.abs(chin.luma - cheekAvgLuma) * 0.25;
+
+        skinSmoothness = Math.round(
+          avg([zForehead.smoothness, zCheekL.smoothness, zCheekR.smoothness, zChin.smoothness])
+        );
+        toneEvenness = Math.round(
+          clamp(
+            avg([zForehead.evenness, zCheekL.evenness, zCheekR.evenness, zChin.evenness]) -
+              macroColorVariance * 0.25,
+            44,
+            96
+          )
+        );
+        rednessCalmness = Math.round(
+          avg([zCheekL.rednessCalmness, zCheekR.rednessCalmness, zTZone.rednessCalmness, zChin.rednessCalmness])
+        );
+        poreClarity = Math.round(
+          avg([zForehead.clarity, zTZone.clarity, zCheekL.clarity, zCheekR.clarity, zChin.clarity])
+        );
+        tZoneOilControl = Math.round(avg([zForehead.oilControl, zTZone.oilControl]));
+
+        // Lip hydration from smooth gradient + warm rosy vermilion saturation
+        const lipSat = Math.max(0, lipCenter.r - (lipCenter.g + lipCenter.b) / 2);
+        lipHydration = Math.round(
+          clamp(64 + lipSat * 0.45 - lipCenter.microTexture * 3.8, 48, 96)
+        );
+
+        const browL = samplePatch(pins.browLeftPeak, 3);
+        const browR = samplePatch(pins.browRightPeak, 3);
         hairLuma = (browL.luma + browR.luma) / 2;
 
-        // Sample crown / hairline density just above trichion
         const crownPt: Point2D = {
           x: pins.trichion.x,
           y: clamp(pins.trichion.y - 0.055, 0.02, 0.95),
         };
-        const crown = samplePatch(crownPt, 4);
+        const crown = samplePatch(crownPt, 7);
         const darknessCoverage = clamp((220 - crown.luma) / 145, 0.35, 1);
         const textureRichness = clamp(crown.std / 24, 0.4, 1);
         hairDensity = Math.round(
           clamp(50 + darknessCoverage * 26 + textureRichness * 18, 52, 96)
         );
 
-        // Sclera freshness: whiteness & low redness at outer/inner sclera corners
-        const scL = samplePatch(mid(pins.eyeLeftOuter, pins.pupilLeft, 0.42), 1);
-        const scR = samplePatch(mid(pins.eyeRightOuter, pins.pupilRight, 0.42), 1);
+        const scL = samplePatch(mid(pins.eyeLeftOuter, pins.pupilLeft, 0.42), 2);
+        const scR = samplePatch(mid(pins.eyeRightOuter, pins.pupilRight, 0.42), 2);
         const scLuma = (scL.luma + scR.luma) / 2;
         const scRedness = Math.max(
           0,
@@ -178,6 +427,142 @@ export function computeImageDiagnostics(
     }
   }
 
+  // Undertone & skin type estimation
+  const skinUndertone: ImageDiagnostics['skinUndertone'] =
+    warmth >= 22 ? 'Warm' : warmth <= 10 ? 'Cool' : 'Neutral';
+
+  let skinTypeEstimate: ImageDiagnostics['skinTypeEstimate'] = 'Balanced';
+  if (tZoneOilControl < 70 && skinSmoothness >= 72) {
+    skinTypeEstimate = 'Combination (T-Zone Shine)';
+  } else if (tZoneOilControl < 66 && rednessCalmness < 74) {
+    skinTypeEstimate = 'Oily-Prone';
+  } else if (skinSmoothness < 70 && tZoneOilControl >= 78) {
+    skinTypeEstimate = 'Dry / Textured';
+  }
+
+  const skinOverallScore = Math.round(
+    (skinSmoothness +
+      toneEvenness +
+      rednessCalmness +
+      poreClarity +
+      tZoneOilControl +
+      underEyeFreshness) /
+      6
+  );
+
+  // Build prioritized issue findings
+  const candidates: SkinIssueFinding[] = [
+    {
+      id: 'texture-pores',
+      title: 'Surface Texture & Pore Grain',
+      zone:
+        zoneScores
+          .slice()
+          .sort((a, b) => a.clarity - b.clarity)[0]?.zone ?? 'Left Cheek',
+      severity: poreClarity >= 79 ? 'optimal' : poreClarity >= 66 ? 'mild' : 'moderate',
+      score: Math.round((skinSmoothness + poreClarity) / 2),
+      summary:
+        poreClarity >= 79
+          ? 'Fine, even surface micro-texture with minimal visible pore contrast.'
+          : 'Elevated high-frequency texture variance detected around central pores/cheeks.',
+      careTip:
+        poreClarity >= 79
+          ? 'Maintain gentle daily cleansing and broad-spectrum SPF 30+ to protect collagen.'
+          : 'Use a gentle 2% BHA (salicylic acid) or 5% niacinamide serum 2–3 nights weekly.',
+    },
+    {
+      id: 'tzone-shine',
+      title: 'T-Zone Shine & Sebum Balance',
+      zone: 'T-Zone & Nose',
+      severity:
+        tZoneOilControl >= 78 ? 'optimal' : tZoneOilControl >= 65 ? 'mild' : 'moderate',
+      score: tZoneOilControl,
+      summary:
+        tZoneOilControl >= 78
+          ? 'Controlled surface reflectivity across forehead and nasal bridge.'
+          : 'Bright specular highlights concentrated along forehead and nose vs matte cheeks.',
+      careTip:
+        tZoneOilControl >= 78
+          ? 'Keep a lightweight gel-cream moisturizer to preserve balanced barrier hydration.'
+          : 'Switch to oil-free gel hydration, blot midday with rice paper, and avoid harsh foaming washes.',
+    },
+    {
+      id: 'redness-calm',
+      title: 'Redness & Barrier Sensitivity',
+      zone:
+        zoneScores
+          .slice()
+          .sort((a, b) => a.rednessCalmness - b.rednessCalmness)[0]?.zone ?? 'Left Cheek',
+      severity:
+        rednessCalmness >= 79 ? 'optimal' : rednessCalmness >= 67 ? 'mild' : 'moderate',
+      score: rednessCalmness,
+      summary:
+        rednessCalmness >= 79
+          ? 'Calm vascular tone with steady color transition across cheeks and chin.'
+          : 'Localized red-channel spikes spotted near cheeks or nasal folds.',
+      careTip:
+        rednessCalmness >= 79
+          ? 'Barrier appears steady — avoid stacking multiple strong exfoliating acids together.'
+          : 'Focus on fragrance-free centella/ceramide moisturizers and lukewarm (never hot) water.',
+    },
+    {
+      id: 'tone-evenness',
+      title: 'Pigment & Tone Uniformity',
+      zone: 'Overall',
+      severity: toneEvenness >= 79 ? 'optimal' : toneEvenness >= 67 ? 'mild' : 'moderate',
+      score: toneEvenness,
+      summary:
+        toneEvenness >= 79
+          ? 'Consistent skin brightness across forehead, cheeks, and jawline.'
+          : 'Subtle regional luminance/spot variation between forehead, cheeks, and chin.',
+      careTip:
+        toneEvenness >= 79
+          ? 'Daily mineral or hybrid SPF 50 prevents future UV dark spots and uneven tone.'
+          : 'Add morning Vitamin C (10–15%) under SPF 50 sunscreen to gradually brighten uneven patches.',
+    },
+    {
+      id: 'under-eye',
+      title: 'Under-Eye Freshness & Shadow Depth',
+      zone: 'Under-Eye',
+      severity:
+        underEyeFreshness >= 78
+          ? 'optimal'
+          : underEyeFreshness >= 66
+            ? 'mild'
+            : 'moderate',
+      score: underEyeFreshness,
+      summary:
+        underEyeFreshness >= 78
+          ? 'Bright periorbital area with low shadow drop against mid-cheek tone.'
+          : 'Noticeable under-eye darkening/shadow contrast relative to upper cheek.',
+      careTip:
+        underEyeFreshness >= 78
+          ? 'Consistent 7–8h sleep and gentle eye-area SPF keep under-eye tissue firm.'
+          : 'Check overhead lighting angle; try cool compresses + caffeine/peptide eye serum in the morning.',
+    },
+    {
+      id: 'lip-sclera',
+      title: 'Lip Hydration & Eye Sclera Clarity',
+      zone: 'Overall',
+      severity:
+        (lipHydration + scleraFreshness) / 2 >= 79
+          ? 'optimal'
+          : (lipHydration + scleraFreshness) / 2 >= 67
+            ? 'mild'
+            : 'moderate',
+      score: Math.round((lipHydration + scleraFreshness) / 2),
+      summary:
+        lipHydration >= 78
+          ? 'Smooth lip vermilion tone paired with rested, clear sclera brightness.'
+          : 'Dryness lines on lips or mild tired-eye tint lowered overall freshness.',
+      careTip:
+        'Increase plain water + electrolytes, apply occlusive lanolin/shea lip balm at night, and follow the 20-20-20 screen rule.',
+    },
+  ];
+
+  // Sort lowest-scoring (highest priority issues) first
+  const skinIssues = candidates.sort((a, b) => a.score - b.score);
+
   // Contrast score from luminance difference between skin & brow/hair features
   const lumaDiff = Math.abs(skinLuma - hairLuma);
   const contrastScore = Math.round(clamp((lumaDiff / 165) * 100, 15, 95));
@@ -188,7 +573,6 @@ export function computeImageDiagnostics(
         ? 'MEDIUM CONTRAST'
         : 'LOW CONTRAST';
 
-  // Structure Axis (-1 Masculine .. +1 Feminine) from fWHR, jaw-to-cheek, lip ratio, brow clearance
   const fwhr = getRatioValue(analysis, 'fwhr') ?? 1.9;
   const jawCheek = getRatioValue(analysis, 'jaw-to-cheek') ?? 0.8;
   const lipBal = getRatioValue(analysis, 'lip-balance') ?? 1.5;
@@ -207,11 +591,9 @@ export function computeImageDiagnostics(
         ? 'MASCULINE'
         : 'BALANCED';
 
-  // Map to 12x12 quadrant matrix cell (col: 0=Masculine .. 11=Feminine, row: 0=High Contrast .. 11=Low Contrast)
   const gridCol = clamp(Math.round(((structureAxis + 1) / 2) * 11), 0, 11);
   const gridRow = clamp(Math.round(((100 - contrastScore) / 100) * 11), 0, 11);
 
-  // Seasonal Color Palette classification
   const isWarm = warmth >= 16;
   const isLight = skinLuma >= 175;
   const isHighContrast = contrastScore >= 58;
@@ -229,17 +611,15 @@ export function computeImageDiagnostics(
     else seasonName = 'Soft Summer';
   }
 
-  // Lip Fullness comparison bars (Ideal ~82, Average ~68, User based on lip-balance + lower-third lip share)
   const lipMetricScore =
     analysis.ratios.find((r) => r.id === 'lip-balance')?.score ?? 82;
   const lipFullnessPct = Math.round(clamp(lipMetricScore * 0.88, 45, 96));
 
-  // 5-Axis Optimization Radar
   const eyeMetrics = analysis.ratios.filter((r) => r.category === 'eyes');
   const eyeHarmony = Math.round(
     eyeMetrics.reduce((s, r) => s + r.score, 0) / Math.max(eyeMetrics.length, 1)
   );
-  const skinHealth = Math.round((skinSmoothness + scleraFreshness) / 2);
+  const skinHealth = Math.round((skinOverallScore * 0.72 + scleraFreshness * 0.28));
   const facialBalance = Math.round(
     (analysis.thirds.balanceScore + analysis.fifths.balanceScore) / 2
   );
@@ -275,5 +655,16 @@ export function computeImageDiagnostics(
       facialBalance,
       symmetry: analysis.symmetry.overallScore,
     },
+    skinUndertone,
+    skinTypeEstimate,
+    toneEvenness,
+    rednessCalmness,
+    poreClarity,
+    tZoneOilControl,
+    underEyeFreshness,
+    lipHydration,
+    skinOverallScore,
+    zoneScores,
+    skinIssues,
   };
 }

@@ -190,6 +190,37 @@ export type SeasonalPaletteName =
   | 'Deep Winter'
   | 'Bright Winter';
 
+export type SkinZoneName =
+  | 'Forehead'
+  | 'T-Zone & Nose'
+  | 'Left Cheek'
+  | 'Right Cheek'
+  | 'Under-Eye'
+  | 'Chin & Jaw';
+
+export type SkinIssueSeverity = 'optimal' | 'mild' | 'moderate';
+
+export interface SkinZoneMetrics {
+  zone: SkinZoneName;
+  smoothness: number; // 0..100
+  evenness: number; // 0..100
+  rednessCalmness: number; // 0..100 (100 = calm/low redness)
+  oilControl: number; // 0..100 (100 = balanced matte, lower = shiny)
+  clarity: number; // 0..100 (few spot/pore anomalies)
+  status: 'Optimal' | 'Mild Focus' | 'Needs Care';
+  note: string;
+}
+
+export interface SkinIssueFinding {
+  id: string;
+  title: string;
+  zone: SkinZoneName | 'Overall';
+  severity: SkinIssueSeverity;
+  score: number; // 0..100 (higher = healthier / less severe)
+  summary: string;
+  careTip: string;
+}
+
 export interface ImageDiagnostics {
   contrastScore: number; // 0..100 (low -> high contrast)
   contrastLabel: 'LOW CONTRAST' | 'MEDIUM CONTRAST' | 'HIGH CONTRAST';
@@ -213,6 +244,21 @@ export interface ImageDiagnostics {
     facialBalance: number;
     symmetry: number;
   };
+  skinUndertone: 'Warm' | 'Cool' | 'Neutral';
+  skinTypeEstimate:
+    | 'Balanced'
+    | 'Combination (T-Zone Shine)'
+    | 'Oily-Prone'
+    | 'Dry / Textured';
+  toneEvenness: number; // 0..100
+  rednessCalmness: number; // 0..100
+  poreClarity: number; // 0..100
+  tZoneOilControl: number; // 0..100
+  underEyeFreshness: number; // 0..100
+  lipHydration: number; // 0..100
+  skinOverallScore: number; // 0..100
+  zoneScores: SkinZoneMetrics[];
+  skinIssues: SkinIssueFinding[];
 }
 
 

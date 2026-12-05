@@ -10,15 +10,22 @@ interface BentoDashboardProps {
   diagnostics: ImageDiagnostics;
   profile: UserProfile;
   canvasSlot: React.ReactNode;
+  onOpenSkinTab: () => void;
+  onOpenRatiosTab: () => void;
 }
+
+type MobileSectionFilter = 'all' | 'skin' | 'balance' | 'palette';
 
 export const BentoDashboard: React.FC<BentoDashboardProps> = ({
   analysis,
   diagnostics,
   profile,
   canvasSlot,
+  onOpenSkinTab,
+  onOpenRatiosTab,
 }) => {
   const [hoveredSwatch, setHoveredSwatch] = useState<string | null>(null);
+  const [mobileSection, setMobileSection] = useState<MobileSectionFilter>('all');
 
   const goldenLabel =
     analysis.goldenRatioIndex >= 88
@@ -44,17 +51,29 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
     Math.abs(cur.pct - 33.33) < Math.abs(best.pct - 33.33) ? cur : best
   ).code;
 
+  const showMobileGroup = (group: Exclude<MobileSectionFilter, 'all'>) =>
+    mobileSection === 'all' || mobileSection === group;
+
   return (
     <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-3 sm:gap-3.5 md:grid-cols-2 xl:grid-cols-12">
       {/* LEFT COLUMN: On mobile/tablet portrait leads first; on desktop Quadrant sits top-left */}
       <div className="flex flex-col-reverse gap-3 sm:gap-3.5 md:col-span-2 xl:col-span-4 xl:flex-col">
         {/* Card 1: Contrast & Dimorphism Quadrant */}
-        <div className="bento-card rounded-md p-4 sm:p-5">
+        <div
+          className={`bento-card rounded-xl p-4 sm:rounded-md sm:p-5 ${
+            showMobileGroup('palette') ? 'block' : 'hidden md:block'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22] sm:text-xs">
-              {profile.name ? `${profile.name.toUpperCase()}'S FACE IS ` : 'YOUR FACE IS '}
-              {diagnostics.contrastLabel} {diagnostics.structureLabel}
-            </h2>
+            <div>
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22] sm:text-xs">
+                {profile.name ? `${profile.name.toUpperCase()}'S FACE IS ` : 'YOUR FACE IS '}
+                {diagnostics.contrastLabel} {diagnostics.structureLabel}
+              </h2>
+              <p className="mt-0.5 text-[10.5px] text-[#68737d]">
+                Feature contrast level &amp; structural balance
+              </p>
+            </div>
           </div>
 
           <div className="mt-4 flex flex-col items-center">
@@ -106,9 +125,84 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
           </div>
         </div>
 
+        {/* Mobile Quick Glance Strip & Filter Pills (shown right after Portrait on mobile) */}
+        <div className="space-y-2.5 md:hidden">
+          <div className="grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              onClick={onOpenRatiosTab}
+              className="bento-card flex flex-col items-start rounded-xl p-3 text-left transition active:scale-[0.98]"
+            >
+              <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#68737d]">
+                Golden φ
+              </span>
+              <span className="mt-0.5 font-mono text-lg font-bold text-[#3b5bdb] tabular-nums">
+                {analysis.goldenRatioIndex}%
+              </span>
+              <span className="text-[10px] text-[#5f747d]">{goldenLabel} →</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenSkinTab}
+              className="bento-card flex flex-col items-start rounded-xl p-3 text-left transition active:scale-[0.98]"
+            >
+              <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#68737d]">
+                Skin Clarity
+              </span>
+              <span className="mt-0.5 font-mono text-lg font-bold text-[#181c22] tabular-nums">
+                {diagnostics.skinOverallScore}%
+              </span>
+              <span className="truncate text-[10px] text-[#3b5bdb]">
+                Skin Map →
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenRatiosTab}
+              className="bento-card flex flex-col items-start rounded-xl p-3 text-left transition active:scale-[0.98]"
+            >
+              <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#68737d]">
+                Symmetry
+              </span>
+              <span className="mt-0.5 font-mono text-lg font-bold text-[#181c22] tabular-nums">
+                {analysis.symmetry.overallScore}%
+              </span>
+              <span className="truncate text-[10px] text-[#5f747d]">
+                {analysis.faceShape.shape}
+              </span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            {(
+              [
+                { id: 'all', label: 'All Insights' },
+                { id: 'skin', label: 'Skin & Eyes' },
+                { id: 'balance', label: 'Symmetry & Ratios' },
+                { id: 'palette', label: 'Colors & Style' },
+              ] as const
+            ).map((pill) => (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => setMobileSection(pill.id)}
+                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[11px] font-medium transition ${
+                  mobileSection === pill.id
+                    ? 'border-[#181c22] bg-[#181c22] text-white shadow-xs'
+                    : 'border-slate-300/80 bg-white text-[#68737d]'
+                }`}
+              >
+                {pill.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Card 2: Golden Ratio Overlay Portrait Stage */}
-        <div className="bento-card flex flex-1 flex-col rounded-md p-4 sm:p-5">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <div className="bento-card flex flex-1 flex-col rounded-xl p-3.5 sm:rounded-md sm:p-5">
+          <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-2 sm:mb-3">
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22] sm:text-xs">
                 GOLDEN RATIO OVERLAY
@@ -119,22 +213,29 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
               </div>
             </div>
             <span className="rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-[#5f747d]">
-              {analysis.faceShape.shape}
+              {analysis.faceShape.shape} · {diagnostics.seasonName}
             </span>
           </div>
 
-          <div className="h-[430px] overflow-hidden rounded border border-slate-200/80 sm:h-[480px] xl:h-auto xl:min-h-[380px] xl:flex-1">
+          <div className="h-[430px] overflow-hidden rounded-lg border border-slate-200/80 sm:h-[480px] sm:rounded xl:h-auto xl:min-h-[380px] xl:flex-1">
             {canvasSlot}
           </div>
         </div>
       </div>
 
       {/* CENTER COLUMN: Symmetry, Lip Fullness, Sclera Freshness, 5-Axis Radar */}
-      <div className="flex flex-col gap-3.5 xl:col-span-4">
+      <div className="flex flex-col gap-3 sm:gap-3.5 xl:col-span-4">
         {/* Card 3: Facial Symmetry */}
-        <div className="bento-card rounded-md p-4 sm:p-5">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
-            FACIAL SYMMETRY
+        <div
+          className={`bento-card rounded-xl p-4 sm:rounded-md sm:p-5 ${
+            showMobileGroup('balance') ? 'block' : 'hidden md:block'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
+              FACIAL SYMMETRY
+            </div>
+            <span className="text-[10px] text-[#68737d]">Left–right parity</span>
           </div>
           <div className="mt-1 text-xl font-medium text-[#181c22] tabular-nums">
             {analysis.symmetry.overallScore}%
@@ -143,9 +244,18 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
         </div>
 
         {/* Card 4: Lip Fullness Comparison */}
-        <div className="bento-card rounded-md p-4 sm:p-5">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
-            LIP FULLNESS
+        <div
+          className={`bento-card rounded-xl p-4 sm:rounded-md sm:p-5 ${
+            showMobileGroup('balance') ? 'block' : 'hidden md:block'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
+              LIP FULLNESS
+            </div>
+            <span className="text-[10px] text-[#68737d]">
+              Hydration {diagnostics.lipHydration}%
+            </span>
           </div>
           <div className="mt-4 space-y-2.5">
             {[
@@ -175,9 +285,16 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
         </div>
 
         {/* Card 5: Sclera Freshness */}
-        <div className="bento-card rounded-md p-4 sm:p-5">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
-            SCLERA FRESHNESS
+        <div
+          className={`bento-card rounded-xl p-4 sm:rounded-md sm:p-5 ${
+            showMobileGroup('skin') ? 'block' : 'hidden md:block'
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
+              SCLERA FRESHNESS
+            </div>
+            <span className="text-[10px] text-[#68737d]">Eye brightness</span>
           </div>
           <div className="mt-1 text-xl font-medium text-[#181c22] tabular-nums">
             {diagnostics.scleraFreshness}%:{' '}
@@ -187,7 +304,11 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
         </div>
 
         {/* Card 6: Facial Optimization 5-Axis Radar */}
-        <div className="bento-card flex flex-1 flex-col justify-between rounded-md p-4 sm:p-5">
+        <div
+          className={`bento-card flex flex-1 flex-col justify-between rounded-xl p-4 sm:rounded-md sm:p-5 ${
+            showMobileGroup('balance') ? 'flex' : 'hidden md:flex'
+          }`}
+        >
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
               FACIAL OPTIMIZATION
@@ -207,15 +328,24 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
       </div>
 
       {/* RIGHT COLUMN: Color Palette, Hair Density, Skin Smoothness, Fifths, Thirds */}
-      <div className="flex flex-col gap-3.5 xl:col-span-4">
+      <div className="flex flex-col gap-3 sm:gap-3.5 xl:col-span-4">
         {/* Card 7: Seasonal Color Palette 10x5 Matrix */}
-        <div className="bento-card rounded-md p-4 sm:p-5">
+        <div
+          className={`bento-card rounded-xl p-4 sm:rounded-md sm:p-5 ${
+            showMobileGroup('palette') ? 'block' : 'hidden md:block'
+          }`}
+        >
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
-              YOUR COLOR PALETTE: {diagnostics.seasonName.toUpperCase()}
-            </h2>
+            <div>
+              <h2 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
+                YOUR COLOR PALETTE: {diagnostics.seasonName.toUpperCase()}
+              </h2>
+              <p className="mt-0.5 text-[10px] text-[#68737d]">
+                {diagnostics.skinUndertone} undertone · tap any swatch to copy/inspect hex
+              </p>
+            </div>
             {hoveredSwatch && (
-              <span className="font-mono text-[10px] text-[#68737d]">
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#181c22]">
                 {hoveredSwatch}
               </span>
             )}
@@ -243,7 +373,11 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
         </div>
 
         {/* Card 8: Hair Density */}
-        <div className="bento-card rounded-md p-4 sm:p-5">
+        <div
+          className={`bento-card rounded-xl p-4 sm:rounded-md sm:p-5 ${
+            showMobileGroup('palette') ? 'block' : 'hidden md:block'
+          }`}
+        >
           <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
             HAIR DENSITY
           </div>
@@ -258,13 +392,29 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
           />
         </div>
 
-        {/* Card 9: Skin Smoothness */}
-        <div className="bento-card rounded-md p-4 sm:p-5">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
-            SKIN SMOOTHNESS
+        {/* Card 9: Skin Smoothness & Detected Surface Issues */}
+        <div
+          className={`bento-card rounded-xl p-4 sm:rounded-md sm:p-5 ${
+            showMobileGroup('skin') ? 'block' : 'hidden md:block'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
+              SKIN TEXTURE &amp; CLARITY
+            </div>
+            <button
+              type="button"
+              onClick={onOpenSkinTab}
+              className="text-[10.5px] font-semibold text-[#3b5bdb] hover:underline"
+            >
+              Skin Map →
+            </button>
           </div>
-          <div className="mt-1 text-xl font-medium text-[#181c22] tabular-nums">
-            {diagnostics.skinSmoothness}%
+          <div className="mt-1 flex flex-wrap items-baseline gap-2 text-xl font-medium text-[#181c22] tabular-nums">
+            <span>{diagnostics.skinSmoothness}%</span>
+            <span className="text-[11px] font-normal text-[#68737d]">
+              {diagnostics.skinTypeEstimate}
+            </span>
           </div>
           <BenchmarkBar
             value={diagnostics.skinSmoothness}
@@ -272,12 +422,58 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
             leftLabel="Rough (0%)"
             rightLabel="Smooth (100%)"
           />
+
+          <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
+            {[
+              { label: 'Pores', val: diagnostics.poreClarity },
+              { label: 'Tone', val: diagnostics.toneEvenness },
+              { label: 'Calm', val: diagnostics.rednessCalmness },
+              { label: 'Under-Eye', val: diagnostics.underEyeFreshness },
+            ].map((m) => (
+              <div
+                key={m.label}
+                className="rounded border border-slate-200/80 bg-[#f8f9fa] px-1 py-1"
+              >
+                <div className="truncate text-[8.5px] uppercase text-[#68737d]">
+                  {m.label}
+                </div>
+                <div className="font-mono text-[10.5px] font-semibold text-[#181c22] tabular-nums">
+                  {m.val}%
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {diagnostics.skinIssues[0] && (
+            <button
+              type="button"
+              onClick={onOpenSkinTab}
+              className="mt-2.5 flex w-full items-center justify-between gap-2 rounded border border-slate-200 bg-[#f8f9fa] px-2.5 py-1.5 text-left text-[10.5px] transition hover:bg-slate-100"
+            >
+              <span className="truncate text-[#181c22]">
+                <strong className="font-semibold">
+                  {diagnostics.skinIssues[0].severity === 'optimal' ? 'Status:' : 'Focus:'}
+                </strong>{' '}
+                {diagnostics.skinIssues[0].title}
+              </span>
+              <span className="shrink-0 font-mono text-[10px] font-semibold text-[#3b5bdb] tabular-nums">
+                {diagnostics.skinIssues[0].score}%
+              </span>
+            </button>
+          )}
         </div>
 
         {/* Card 10: Facial Fifths */}
-        <div className="bento-card rounded-md p-4 sm:p-5">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
-            FACIAL FIFTHS
+        <div
+          className={`bento-card rounded-xl p-4 sm:rounded-md sm:p-5 ${
+            showMobileGroup('balance') ? 'block' : 'hidden md:block'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
+              FACIAL FIFTHS
+            </div>
+            <span className="text-[10px] text-[#68737d]">Ideal ≈ 0.20 each</span>
           </div>
           <div className="mt-0.5 text-[11px] uppercase tracking-wider text-[#68737d] tabular-nums">
             FIFTHS ALIGNMENT SCORE: {analysis.fifths.balanceScore}%
@@ -308,9 +504,16 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
         </div>
 
         {/* Card 11: Facial Thirds */}
-        <div className="bento-card rounded-md p-4 sm:p-5">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
-            FACIAL THIRDS
+        <div
+          className={`bento-card rounded-xl p-4 sm:rounded-md sm:p-5 ${
+            showMobileGroup('balance') ? 'block' : 'hidden md:block'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#181c22]">
+              FACIAL THIRDS
+            </div>
+            <span className="text-[10px] text-[#68737d]">Ideal ≈ 0.33 each</span>
           </div>
           <div className="mt-0.5 text-[11px] uppercase tracking-wider text-[#68737d]">
             YOUR STRONGEST THIRD: {strongestThird}
