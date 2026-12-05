@@ -370,21 +370,26 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       }`}
     >
       {/* Top Action & Sample Model Bar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-slate-200/80 bg-white px-2.5 py-1.5">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-slate-200/80 bg-white px-2 py-1.5 sm:px-2.5">
         <div className="flex flex-wrap items-center gap-1">
           <button
             onClick={onUploadClick}
-            className="inline-flex items-center gap-1 rounded bg-[#181c22] px-2.5 py-1 text-[11px] font-medium text-white transition hover:bg-slate-800"
+            className="inline-flex items-center gap-1 rounded bg-[#181c22] px-2 py-1 text-[11px] font-medium text-white transition hover:bg-slate-800 sm:px-2.5"
           >
             <Upload className="h-3 w-3" />
-            {isDemoMode ? 'Upload Your Photo' : 'New Photo'}
+            <span className="sm:hidden">{isDemoMode ? 'Upload' : 'Photo'}</span>
+            <span className="hidden sm:inline">
+              {isDemoMode ? 'Upload Your Photo' : 'New Photo'}
+            </span>
           </button>
           <button
             onClick={onWebcamClick}
             title="Use Camera"
+            aria-label="Capture photo with camera"
             className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-100"
           >
             <Camera className="h-3 w-3" />
+            <span className="sm:hidden">Cam</span>
           </button>
 
           {/* Human Model Sample Selector */}
@@ -469,7 +474,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
       {/* Portrait Viewport */}
       <div
         ref={viewportRef}
-        className="relative min-h-[340px] flex-1 overflow-hidden"
+        className="relative min-h-[280px] flex-1 overflow-hidden sm:min-h-[340px]"
       >
         <canvas
           ref={canvasRef}
@@ -525,10 +530,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
         ) : (
           pins &&
           overlays.pins && (
-            <div className="pointer-events-none absolute bottom-2 left-3 right-3 z-20 flex justify-center">
-              <div className="inline-flex items-center gap-1.5 rounded border border-rose-200 bg-white/95 px-2.5 py-1 text-[10px] text-[#181c22] shadow-sm">
-                <Move className="h-3 w-3 text-rose-600" />
-                <span>Drag any point to fine-tune hairline, eyes, nose, or jaw</span>
+            <div className="pointer-events-none absolute bottom-2 left-2 right-2 z-20 flex justify-center sm:left-3 sm:right-3">
+              <div className="inline-flex max-w-full items-center gap-1.5 rounded border border-rose-200 bg-white/95 px-2.5 py-1 text-[10px] text-[#181c22] shadow-sm">
+                <Move className="h-3 w-3 shrink-0 text-rose-600" />
+                <span className="truncate sm:hidden">Drag points to adjust landmarks</span>
+                <span className="hidden sm:inline">
+                  Drag any point to fine-tune hairline, eyes, nose, or jaw
+                </span>
               </div>
             </div>
           )
@@ -537,13 +545,13 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
 
       {/* Bottom Compact Overlay Strip */}
       {pins && !detectionError && (
-        <div className="flex shrink-0 items-center justify-center border-t border-slate-200/80 bg-white px-2.5 py-1.5">
-          <div className="flex max-w-full items-center gap-1 overflow-x-auto no-scrollbar">
+        <div className="flex shrink-0 items-center justify-start border-t border-slate-200/80 bg-white px-2 py-1.5 sm:justify-center sm:px-2.5">
+          <div className="flex max-w-full touch-pan-x items-center gap-1 overflow-x-auto no-scrollbar">
             {simpleToggles.map((item) => (
               <button
                 key={item.id}
                 onClick={item.onClick}
-                className={`inline-flex shrink-0 items-center gap-1 rounded border px-2 py-1 text-[10.5px] font-medium transition ${
+                className={`inline-flex shrink-0 items-center gap-1 rounded border px-2.5 py-1 text-[11px] font-medium transition sm:px-2 sm:text-[10.5px] ${
                   item.active
                     ? item.activeClass
                     : 'border-transparent bg-slate-50 text-[#68737d] hover:bg-slate-100 hover:text-[#181c22]'

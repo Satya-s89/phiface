@@ -420,7 +420,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative w-full flex-1 sm:w-auto sm:min-w-[200px]">
           <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#68737d]" />
           <input
             type="text"
@@ -430,7 +430,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
             className="w-full rounded border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-[#181c22] placeholder:text-[#68737d] outline-none"
           />
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {reports.length > 0 && (
             <>
               <button

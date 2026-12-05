@@ -87,12 +87,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-4 backdrop-blur-xs">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 p-3 backdrop-blur-xs sm:p-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md overflow-hidden rounded-md border border-slate-200 bg-white shadow-xl"
+        className="flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-md border border-slate-200 bg-white shadow-xl"
       >
-        <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#181c22]">
             <User className="h-4 w-4 text-[#5f747d]" />
             Personalize Profile
@@ -106,7 +106,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           </button>
         </div>
 
-        <div className="space-y-4 p-4 text-xs">
+        <div className="space-y-4 overflow-y-auto p-4 text-xs">
           <div>
             <label className="mb-1.5 block font-medium text-[#181c22]">
               Your Name (optional)

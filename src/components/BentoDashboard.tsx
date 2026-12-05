@@ -45,9 +45,9 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
   ).code;
 
   return (
-    <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-12">
-      {/* LEFT COLUMN: Quadrant Matrix + Golden Ratio Overlay */}
-      <div className="flex flex-col gap-3.5 md:col-span-2 xl:col-span-4">
+    <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-3 sm:gap-3.5 md:grid-cols-2 xl:grid-cols-12">
+      {/* LEFT COLUMN: On mobile/tablet portrait leads first; on desktop Quadrant sits top-left */}
+      <div className="flex flex-col-reverse gap-3 sm:gap-3.5 md:col-span-2 xl:col-span-4 xl:flex-col">
         {/* Card 1: Contrast & Dimorphism Quadrant */}
         <div className="bento-card rounded-md p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
@@ -123,7 +123,7 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
             </span>
           </div>
 
-          <div className="min-h-[380px] flex-1 overflow-hidden rounded border border-slate-200/80">
+          <div className="h-[430px] overflow-hidden rounded border border-slate-200/80 sm:h-[480px] xl:h-auto xl:min-h-[380px] xl:flex-1">
             {canvasSlot}
           </div>
         </div>
@@ -221,15 +221,21 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
             )}
           </div>
 
-          <div className="mt-3.5 grid grid-cols-10 gap-[3px]">
+          <div className="mt-3.5 grid grid-cols-10 gap-[2px] sm:gap-[3px]">
             {diagnostics.seasonSwatches.map((hex, idx) => (
               <button
                 key={`${hex}-${idx}`}
                 type="button"
                 title={hex}
+                aria-label={`Color swatch ${hex}`}
+                onClick={() =>
+                  setHoveredSwatch((prev) => (prev === hex ? null : hex))
+                }
                 onMouseEnter={() => setHoveredSwatch(hex)}
                 onMouseLeave={() => setHoveredSwatch(null)}
-                className="aspect-square w-full rounded-[1px] transition-transform hover:scale-110 hover:ring-1 hover:ring-slate-900"
+                className={`aspect-square w-full rounded-[1px] transition-transform hover:scale-110 hover:ring-1 hover:ring-slate-900 ${
+                  hoveredSwatch === hex ? 'scale-105 ring-1 ring-slate-900' : ''
+                }`}
                 style={{ backgroundColor: hex }}
               />
             ))}
@@ -280,11 +286,13 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
           <div className="mt-3.5 grid grid-cols-5 gap-1">
             {analysis.fifths.segmentsPct.map((pct, i) => {
               const codes = ['LEFT OUTER (A)', 'LEFT EYE (B)', 'CENTER (C)', 'RIGHT EYE (D)', 'RIGHT OUTER (E)'];
+              const shortCodes = ['L Outer', 'L Eye', 'Center', 'R Eye', 'R Outer'];
               const barTone = i % 2 === 0 ? '#9aa9b0' : '#6c8089';
               return (
-                <div key={codes[i]} className="text-center">
+                <div key={codes[i]} className="min-w-0 text-center">
                   <div className="truncate text-[8px] font-medium uppercase tracking-tight text-[#68737d]">
-                    {codes[i]}
+                    <span className="sm:hidden">{shortCodes[i]}</span>
+                    <span className="hidden sm:inline">{codes[i]}</span>
                   </div>
                   <div
                     className="my-1.5 h-1.5 w-full rounded-full"
@@ -310,13 +318,14 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
 
           <div className="mt-3.5 grid grid-cols-3 gap-1.5">
             {[
-              { label: 'UPPER THIRD (A)', pct: analysis.thirds.upperPct, tone: '#9aa9b0' },
-              { label: 'MIDDLE THIRD (B)', pct: analysis.thirds.middlePct, tone: '#6c8089' },
-              { label: 'LOWER THIRD (C)', pct: analysis.thirds.lowerPct, tone: '#9aa9b0' },
+              { label: 'UPPER THIRD (A)', shortLabel: 'UPPER (A)', pct: analysis.thirds.upperPct, tone: '#9aa9b0' },
+              { label: 'MIDDLE THIRD (B)', shortLabel: 'MIDDLE (B)', pct: analysis.thirds.middlePct, tone: '#6c8089' },
+              { label: 'LOWER THIRD (C)', shortLabel: 'LOWER (C)', pct: analysis.thirds.lowerPct, tone: '#9aa9b0' },
             ].map((t) => (
-              <div key={t.label} className="text-center">
+              <div key={t.label} className="min-w-0 text-center">
                 <div className="truncate text-[8.5px] font-medium uppercase tracking-tight text-[#68737d]">
-                  {t.label}
+                  <span className="sm:hidden">{t.shortLabel}</span>
+                  <span className="hidden sm:inline">{t.label}</span>
                 </div>
                 <div
                   className="my-1.5 h-1.5 w-full rounded-full"
@@ -363,7 +372,7 @@ const BenchmarkBar: React.FC<{
   const ePct = Math.max(10, Math.min(92, expected));
   return (
     <div className="mt-4">
-      <div className="mb-1 flex items-center justify-between text-[9px] text-[#68737d] tabular-nums">
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[9px] text-[#68737d] tabular-nums">
         <span>{leftLabel}</span>
         <span>
           <strong className="text-[#181c22]">{value}% (YOU)</strong> · {expected}% (Expected)
@@ -418,7 +427,7 @@ const PentagonRadarChart: React.FC<{
     .join(' ');
 
   return (
-    <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[280px] overflow-visible">
+    <svg viewBox={`-26 -8 ${size + 52} ${size + 16}`} className="w-full max-w-[300px]">
       {/* Concentric Pentagon Web */}
       {rings.map((ring) => {
         const pts = axes

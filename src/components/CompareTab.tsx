@@ -360,35 +360,39 @@ const DeltaRow: React.FC<{
   const sign = delta > 0 ? '+' : '';
 
   return (
-    <div className="grid grid-cols-12 items-center gap-1 rounded bg-[#f8f9fa] px-2.5 py-1.5 text-[11px]">
-      <div className="col-span-5 truncate font-medium text-[#181c22]">{label}</div>
-      <div className="col-span-2 text-right font-mono text-[#68737d] tabular-nums">
-        {valA.toFixed(decimals)}
-        {unit}
-      </div>
-      <div className="col-span-2 text-right font-mono font-semibold text-[#181c22] tabular-nums">
-        {valB.toFixed(decimals)}
-        {unit}
-      </div>
-      <div
-        className={`col-span-3 flex items-center justify-end gap-0.5 font-mono font-semibold tabular-nums ${
-          isFlat
-            ? 'text-[#68737d]'
-            : delta > 0
-              ? 'text-emerald-700'
-              : 'text-rose-700'
-        }`}
-      >
-        {!isFlat &&
-          (delta > 0 ? (
-            <TrendingUp className="h-3 w-3" />
-          ) : (
-            <TrendingDown className="h-3 w-3" />
-          ))}
-        <span>
-          {isFlat ? '0' : `${sign}${delta.toFixed(decimals)}`}
+    <div className="flex flex-col gap-1 rounded bg-[#f8f9fa] px-2.5 py-2 text-[11px] sm:grid sm:grid-cols-12 sm:items-center sm:py-1.5">
+      <div className="truncate font-medium text-[#181c22] sm:col-span-5">{label}</div>
+      <div className="flex items-center justify-between gap-2 sm:col-span-7 sm:grid sm:grid-cols-7 sm:items-center sm:gap-1">
+        <div className="font-mono text-[#68737d] tabular-nums sm:col-span-2 sm:text-right">
+          <span className="mr-1 text-[9px] uppercase sm:hidden">A:</span>
+          {valA.toFixed(decimals)}
           {unit}
-        </span>
+        </div>
+        <div className="font-mono font-semibold text-[#181c22] tabular-nums sm:col-span-2 sm:text-right">
+          <span className="mr-1 text-[9px] font-normal uppercase text-[#68737d] sm:hidden">B:</span>
+          {valB.toFixed(decimals)}
+          {unit}
+        </div>
+        <div
+          className={`flex items-center justify-end gap-0.5 font-mono font-semibold tabular-nums sm:col-span-3 ${
+            isFlat
+              ? 'text-[#68737d]'
+              : delta > 0
+                ? 'text-emerald-700'
+                : 'text-rose-700'
+          }`}
+        >
+          {!isFlat &&
+            (delta > 0 ? (
+              <TrendingUp className="h-3 w-3" />
+            ) : (
+              <TrendingDown className="h-3 w-3" />
+            ))}
+          <span>
+            {isFlat ? '0' : `${sign}${delta.toFixed(decimals)}`}
+            {unit}
+          </span>
+        </div>
       </div>
     </div>
   );

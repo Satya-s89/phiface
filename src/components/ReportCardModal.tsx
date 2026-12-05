@@ -276,43 +276,46 @@ export const ReportCardModal: React.FC<ReportCardModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm print:static print:bg-white print:p-0">
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-[#0d111a] shadow-2xl print:max-h-none print:border-0 print:bg-white print:text-black print:shadow-none">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-2.5 backdrop-blur-xs sm:p-4 print:static print:bg-white print:p-0">
+      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-md border border-slate-200 bg-white text-[#181c22] shadow-2xl print:max-h-none print:border-0 print:bg-white print:text-black print:shadow-none">
         {/* Modal Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-5 py-3.5 print:hidden">
-          <div className="flex items-center gap-2 text-sm font-semibold text-white">
-            <FileText className="h-4 w-4 text-amber-300" />
-            Anthropometric Facial Report
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3.5 py-3 sm:px-5 print:hidden">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#181c22] sm:text-sm">
+            <FileText className="h-4 w-4 text-[#5f747d]" />
+            Facial Report
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               onClick={handleCopyMarkdown}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-50 sm:text-xs"
             >
               {copied ? (
-                <Check className="h-3.5 w-3.5 text-emerald-300" />
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
               ) : (
-                <Copy className="h-3.5 w-3.5" />
+                <Copy className="h-3.5 w-3.5 text-[#5f747d]" />
               )}
-              {copied ? 'Copied!' : 'Copy Summary'}
+              {copied ? 'Copied' : 'Copy'}
             </button>
             <button
               onClick={() => void handleDownloadCardPng()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-amber-400/15 px-3 py-1.5 text-xs font-medium text-amber-300 transition hover:bg-amber-400/25"
+              className="inline-flex items-center gap-1 rounded bg-[#181c22] px-2.5 py-1.5 text-[11px] font-medium text-white transition hover:bg-slate-800 sm:px-3 sm:text-xs"
             >
               <Download className="h-3.5 w-3.5" />
-              Report Card PNG
+              <span className="sm:hidden">PNG</span>
+              <span className="hidden sm:inline">Report Card PNG</span>
             </button>
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-white"
+              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-100 sm:text-xs"
             >
-              <Printer className="h-3.5 w-3.5" />
-              Print / PDF
+              <Printer className="h-3.5 w-3.5 text-[#5f747d]" />
+              <span className="hidden sm:inline">Print / PDF</span>
+              <span className="sm:hidden">PDF</span>
             </button>
             <button
               onClick={onClose}
-              className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-white"
+              aria-label="Close report"
+              className="rounded p-1 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -320,67 +323,67 @@ export const ReportCardModal: React.FC<ReportCardModalProps> = ({
         </div>
 
         {/* Report Body */}
-        <div className="space-y-5 overflow-y-auto p-6 text-xs">
-          <div className="flex flex-col gap-4 border-b border-slate-800 pb-5 sm:flex-row sm:items-center print:border-slate-300">
+        <div className="space-y-4 overflow-y-auto p-3.5 text-xs sm:space-y-5 sm:p-6">
+          <div className="flex flex-col gap-3 border-b border-slate-200 pb-4 sm:flex-row sm:items-center sm:gap-4 sm:pb-5">
             {thumbnailUrl && (
               <img
                 src={thumbnailUrl}
                 alt={title}
-                className="h-28 w-24 rounded-xl border border-slate-700 object-cover"
+                className="h-24 w-20 rounded border border-slate-200 object-cover sm:h-28 sm:w-24"
               />
             )}
-            <div className="flex-1">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-amber-300 print:text-amber-700">
+            <div className="min-w-0 flex-1">
+              <div className="font-mono text-[10.5px] uppercase tracking-wider text-[#5f747d] sm:text-[11px]">
                 PhiFace Personal Report · {dateKey}
                 {profileName ? ` · ${profileName}` : ''}
               </div>
-              <h2 className="mt-1 text-xl font-bold text-white print:text-black">
+              <h2 className="mt-1 text-lg font-bold text-[#181c22] sm:text-xl">
                 {title}
               </h2>
               {notes && (
-                <p className="mt-1 text-slate-400 print:text-slate-600">{notes}</p>
+                <p className="mt-1 text-[#68737d]">{notes}</p>
               )}
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 print:border-slate-300 print:bg-slate-50">
-              <div className="text-[11px] text-slate-400">Harmony Index</div>
-              <div className="mt-1 font-mono text-2xl font-bold text-amber-300 print:text-black">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3">
+            <div className="rounded border border-slate-200 bg-[#f8f9fa] p-3">
+              <div className="text-[11px] text-[#68737d]">Harmony Index</div>
+              <div className="mt-1 font-mono text-xl font-bold text-[#181c22] sm:text-2xl">
                 {analysis.overallHarmonyScore}
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 print:border-slate-300 print:bg-slate-50">
-              <div className="text-[11px] text-slate-400">Golden Ratio (φ)</div>
-              <div className="mt-1 font-mono text-2xl font-bold text-emerald-300 print:text-black">
+            <div className="rounded border border-slate-200 bg-[#f8f9fa] p-3">
+              <div className="text-[11px] text-[#68737d]">Golden Ratio (φ)</div>
+              <div className="mt-1 font-mono text-xl font-bold text-[#3b5bdb] sm:text-2xl">
                 {analysis.goldenRatioIndex}%
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 print:border-slate-300 print:bg-slate-50">
-              <div className="text-[11px] text-slate-400">Symmetry</div>
-              <div className="mt-1 font-mono text-2xl font-bold text-sky-300 print:text-black">
+            <div className="rounded border border-slate-200 bg-[#f8f9fa] p-3">
+              <div className="text-[11px] text-[#68737d]">Symmetry</div>
+              <div className="mt-1 font-mono text-xl font-bold text-[#181c22] sm:text-2xl">
                 {analysis.symmetry.overallScore}%
               </div>
             </div>
-            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-3 print:border-slate-300 print:bg-slate-50">
-              <div className="text-[11px] text-slate-400">Face Shape</div>
-              <div className="mt-1 font-mono text-xl font-bold text-violet-300 print:text-black">
+            <div className="rounded border border-slate-200 bg-[#f8f9fa] p-3">
+              <div className="text-[11px] text-[#68737d]">Face Shape</div>
+              <div className="mt-1 font-mono text-lg font-bold text-[#5f747d] sm:text-xl">
                 {analysis.faceShape.shape}
               </div>
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3.5 print:border-slate-300">
-              <h3 className="font-semibold text-white print:text-black">
-                Facial Thirds & Fifths
+            <div className="rounded border border-slate-200 bg-[#f8f9fa] p-3.5">
+              <h3 className="font-semibold text-[#181c22]">
+                Facial Thirds &amp; Fifths
               </h3>
-              <p className="mt-1.5 font-mono text-slate-300 print:text-slate-700">
+              <p className="mt-1.5 font-mono text-[#68737d]">
                 Thirds (U/M/L): {analysis.thirds.upperPct.toFixed(1)}% /{' '}
                 {analysis.thirds.middlePct.toFixed(1)}% /{' '}
                 {analysis.thirds.lowerPct.toFixed(1)}%
               </p>
-              <p className="mt-1 font-mono text-slate-300 print:text-slate-700">
+              <p className="mt-1 font-mono text-[#68737d]">
                 Fifths:{' '}
                 {analysis.fifths.segmentsPct
                   .map((s) => `${s.toFixed(1)}%`)
@@ -388,15 +391,15 @@ export const ReportCardModal: React.FC<ReportCardModalProps> = ({
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/40 p-3.5 print:border-slate-300">
-              <h3 className="font-semibold text-white print:text-black">
-                Angles & Orientation
+            <div className="rounded border border-slate-200 bg-[#f8f9fa] p-3.5">
+              <h3 className="font-semibold text-[#181c22]">
+                Angles &amp; Orientation
               </h3>
-              <p className="mt-1.5 font-mono text-slate-300 print:text-slate-700">
+              <p className="mt-1.5 font-mono text-[#68737d]">
                 Canthal Tilt (L/R): {analysis.canthalTiltLeftDeg.toFixed(1)}° /{' '}
                 {analysis.canthalTiltRightDeg.toFixed(1)}°
               </p>
-              <p className="mt-1 font-mono text-slate-300 print:text-slate-700">
+              <p className="mt-1 font-mono text-[#68737d]">
                 Pose (Yaw/Pitch/Roll): {analysis.pose.yawDeg.toFixed(1)}° /{' '}
                 {analysis.pose.pitchDeg.toFixed(1)}° /{' '}
                 {analysis.pose.rollDeg.toFixed(1)}°
@@ -405,24 +408,24 @@ export const ReportCardModal: React.FC<ReportCardModalProps> = ({
           </div>
 
           <div>
-            <h3 className="mb-2 font-semibold uppercase tracking-wider text-slate-400">
+            <h3 className="mb-2 font-semibold uppercase tracking-wider text-[#68737d]">
               Complete Ratio Breakdown
             </h3>
             <div className="grid gap-2 sm:grid-cols-2">
               {analysis.ratios.map((r) => (
                 <div
                   key={r.id}
-                  className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-2 print:border-slate-300"
+                  className="flex items-center justify-between gap-2 rounded border border-slate-200 bg-[#f8f9fa] px-3 py-2"
                 >
-                  <div>
-                    <div className="font-medium text-slate-100 print:text-black">
+                  <div className="min-w-0">
+                    <div className="truncate font-medium text-[#181c22]">
                       {r.name}
                     </div>
-                    <div className="font-mono text-[10px] text-slate-500">
+                    <div className="font-mono text-[10px] text-[#68737d]">
                       Target {r.idealRange[0]}–{r.idealRange[1]}
                     </div>
                   </div>
-                  <div className="text-right font-mono font-bold text-white print:text-black">
+                  <div className="shrink-0 text-right font-mono font-bold text-[#181c22]">
                     {r.value.toFixed(r.unit === '%' || r.unit === '°' ? 1 : 2)}
                     {r.unit}
                   </div>
