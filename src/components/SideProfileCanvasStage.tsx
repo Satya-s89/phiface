@@ -311,97 +311,106 @@ export const SideProfileCanvasStage: React.FC<SideProfileCanvasStageProps> = ({
       }`}
     >
       {/* Top Action Bar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-2.5 py-2 sm:gap-1.5 sm:py-1.5">
-        <div className="flex flex-wrap items-center gap-2 sm:gap-1">
-          <button
-            onClick={onUploadClick}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#181c22] px-4 py-2 text-xs font-medium text-white transition hover:bg-slate-800 sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1 sm:text-[11px]"
-          >
-            <Upload className="h-4 w-4 sm:h-3 sm:w-3" />
-            <span className="sm:hidden">Upload</span>
-            <span className="hidden sm:inline">Upload Side Photo</span>
-          </button>
-          <button
-            onClick={onWebcamClick}
-            aria-label="Take side profile photo"
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:border-slate-200 sm:bg-slate-50 sm:px-2 sm:py-1 sm:text-[11px]"
-          >
-            <Camera className="h-4 w-4 sm:h-3 sm:w-3" />
-            <span className="sm:hidden">Selfie</span>
-          </button>
-          <button
-            onClick={onLoadSampleProfile}
-            className={`inline-flex min-h-[42px] items-center gap-1 rounded-lg border px-3.5 py-2 text-xs font-medium transition sm:min-h-0 sm:rounded sm:px-2.5 sm:py-0.5 sm:text-[10.5px] ${
-              isDemoMode
-                ? 'border-[#3b5bdb]/40 bg-[#3b5bdb]/8 text-[#3b5bdb]'
-                : 'border-slate-200 bg-slate-50 text-[#68737d] hover:text-[#181c22]'
-            }`}
-          >
-            Sample Profile
-          </button>
-          <button
-            onClick={onFlipDirection}
-            title="Flip landmarks Left/Right"
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:px-2 sm:py-1 sm:text-[10.5px]"
-          >
-            <FlipHorizontal2 className="h-3.5 w-3.5 text-[#5f747d] sm:h-3 sm:w-3" />
-            <span>{analysis.facing === 'right' ? 'Facing R' : 'Facing L'}</span>
-          </button>
+      <div className="flex shrink-0 flex-col gap-2 border-b border-slate-200/80 bg-white px-2.5 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-1.5 sm:py-1.5">
+        <div className="flex w-full flex-wrap items-center justify-between gap-1.5 sm:w-auto sm:justify-start sm:gap-1">
+          <div className="flex items-center gap-1.5 sm:gap-1">
+            <button
+              onClick={onUploadClick}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#181c22] px-3.5 py-2 text-xs font-medium text-white transition hover:bg-slate-800 sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1 sm:text-[11px]"
+            >
+              <Upload className="h-4 w-4 sm:h-3 sm:w-3" />
+              <span className="sm:hidden">Upload</span>
+              <span className="hidden sm:inline">Upload Side Photo</span>
+            </button>
+            <button
+              onClick={onWebcamClick}
+              aria-label="Take side profile photo"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:border-slate-200 sm:bg-slate-50 sm:px-2 sm:py-1 sm:text-[11px]"
+            >
+              <Camera className="h-4 w-4 sm:h-3 sm:w-3" />
+              <span className="sm:hidden">Selfie</span>
+            </button>
+          </div>
+          <div className="flex items-center gap-1.5 sm:gap-1">
+            <button
+              onClick={onLoadSampleProfile}
+              className={`inline-flex min-h-[40px] items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition sm:min-h-0 sm:rounded sm:px-2.5 sm:py-0.5 sm:text-[10.5px] ${
+                isDemoMode
+                  ? 'border-[#3b5bdb]/40 bg-[#3b5bdb]/8 text-[#3b5bdb]'
+                  : 'border-slate-200 bg-slate-50 text-[#68737d] hover:text-[#181c22]'
+              }`}
+            >
+              Sample
+            </button>
+            <button
+              onClick={onFlipDirection}
+              title="Flip landmarks Left/Right"
+              className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:px-2 sm:py-1 sm:text-[10.5px]"
+            >
+              <FlipHorizontal2 className="h-3.5 w-3.5 text-[#5f747d] sm:h-3 sm:w-3" />
+              <span>{analysis.facing === 'right' ? 'Facing R' : 'Facing L'}</span>
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 sm:gap-0.5">
-          <button
-            onClick={() => setZoom((z) => Math.max(0.8, Number((z - 0.2).toFixed(2))))}
-            title="Zoom Out"
-            aria-label="Zoom Out"
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22] sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1"
-          >
-            <ZoomOut className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-          </button>
-          <span className="min-w-[38px] text-center font-mono text-[11px] text-[#68737d] tabular-nums sm:min-w-[34px] sm:text-[10px]">
-            {Math.round(zoom * 100)}%
-          </span>
-          <button
-            onClick={() => setZoom((z) => Math.min(3.5, Number((z + 0.2).toFixed(2))))}
-            title="Zoom In"
-            aria-label="Zoom In"
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22] sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1"
-          >
-            <ZoomIn className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-          </button>
-          {isViewModified && (
+        <div className="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-end sm:gap-0.5">
+          <div className="flex items-center gap-0.5">
+            <button
+              onClick={() => setZoom((z) => Math.max(0.8, Number((z - 0.2).toFixed(2))))}
+              title="Zoom Out"
+              aria-label="Zoom Out"
+              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 p-2 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22] sm:min-h-0 sm:min-w-0 sm:rounded sm:border-0 sm:bg-transparent sm:p-1"
+            >
+              <ZoomOut className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            </button>
+            <span className="min-w-[40px] text-center font-mono text-[11px] font-medium text-[#68737d] tabular-nums sm:min-w-[34px] sm:text-[10px]">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              onClick={() => setZoom((z) => Math.min(3.5, Number((z + 0.2).toFixed(2))))}
+              title="Zoom In"
+              aria-label="Zoom In"
+              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-slate-200/80 bg-slate-50 p-2 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22] sm:min-h-0 sm:min-w-0 sm:rounded sm:border-0 sm:bg-transparent sm:p-1"
+            >
+              <ZoomIn className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 sm:gap-0.5">
+            {isViewModified && (
+              <button
+                onClick={() => {
+                  setZoom(1);
+                  setPan({ x: 0, y: 0 });
+                }}
+                title="Reset Zoom"
+                aria-label="Reset Zoom"
+                className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-slate-200 bg-white p-2 text-[#3b5bdb] transition hover:bg-slate-100 sm:min-h-0 sm:min-w-0 sm:rounded sm:border-0 sm:bg-transparent sm:p-1"
+              >
+                <Maximize2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              </button>
+            )}
             <button
               onClick={() => {
+                onResetPins();
                 setZoom(1);
                 setPan({ x: 0, y: 0 });
               }}
-              title="Reset Zoom"
-              aria-label="Reset Zoom"
-              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-[#3b5bdb] transition hover:bg-slate-100 sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1"
+              title="Reset Profile Pins"
+              aria-label="Reset Profile Pins"
+              className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-rose-200 bg-rose-50/70 p-2 text-rose-600 transition hover:bg-rose-50 sm:min-h-0 sm:min-w-0 sm:rounded sm:border-0 sm:bg-transparent sm:p-1"
             >
-              <Maximize2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              <RotateCcw className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
-          )}
-          <button
-            onClick={() => {
-              onResetPins();
-              setZoom(1);
-              setPan({ x: 0, y: 0 });
-            }}
-            title="Reset Profile Pins"
-            aria-label="Reset Profile Pins"
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-rose-600 transition hover:bg-rose-50 sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1"
-          >
-            <RotateCcw className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-          </button>
-          <button
-            onClick={handleExportPng}
-            title="Download PNG"
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:px-2 sm:py-1 sm:text-[10px]"
-          >
-            <Download className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
-            PNG
-          </button>
+            <button
+              onClick={handleExportPng}
+              title="Download PNG"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:px-2 sm:py-1 sm:text-[10px]"
+            >
+              <Download className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
+              PNG
+            </button>
+          </div>
         </div>
       </div>
 

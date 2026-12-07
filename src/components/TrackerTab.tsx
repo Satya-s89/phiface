@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import {
   CalendarCheck,
+  CheckCircle2,
+  Database,
   Download,
   FileSpreadsheet,
   FileText,
@@ -14,6 +16,7 @@ import {
   Upload,
 } from 'lucide-react';
 import type { SavedFacialReport } from '../types/face';
+import { exportFileToDevice } from '../utils/persistentDb';
 import {
   computeTrackingStats,
   exportReportsAsCsv,
@@ -23,15 +26,19 @@ import {
 
 interface TrackerTabProps {
   reports: SavedFacialReport[];
+  activityDays: string[];
+  bestStreak: number;
+  storageLocationLabel: string;
   hasActiveAnalysis: boolean;
   baselineReportId: string | null;
+  onDailyQuickCheckIn: () => void;
   onToggleBaseline: (reportId: string) => void;
   onSaveCurrentClick: () => void;
   onLoadReportOnCanvas: (report: SavedFacialReport) => void;
   onOpenFullReport: (report: SavedFacialReport) => void;
   onCompareReport: (reportId: string) => void;
   onDeleteReport: (reportId: string) => void;
-  onImportReports: (imported: SavedFacialReport[]) => void;
+  onImportReports: (imported: SavedFacialReport[], importedActivityDays?: string[]) => void;
   onSeedSampleWeek: () => void;
 }
 
@@ -113,8 +120,12 @@ const TREND_METRICS: Array<{
 
 export const TrackerTab: React.FC<TrackerTabProps> = ({
   reports,
+  activityDays,
+  bestStreak,
+  storageLocationLabel,
   hasActiveAnalysis,
   baselineReportId,
+  onDailyQuickCheckIn,
   onToggleBaseline,
   onSaveCurrentClick,
   onLoadReportOnCanvas,
@@ -131,7 +142,10 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
   const [query, setQuery] = useState('');
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
 
-  const stats = useMemo(() => computeTrackingStats(reports), [reports]);
+  const stats = useMemo(
+    () => computeTrackingStats(reports, activityDays, bestStreak),
+    [reports, activityDays, bestStreak]
+  );
 
   const ascReports = useMemo(
     () => [...reports].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
@@ -154,7 +168,6 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
     TREND_METRICS.find((m) => m.key === selectedMetricKey) ?? TREND_METRICS[0];
 
   const last14Days = useMemo(() => {
-    const loggedDays = new Set(reports.map((r) => r.dateKey));
     const days: Array<{ dateKey: string; label: string; logged: boolean }> = [];
     const today = new Date();
     for (let i = 13; i >= 0; i--) {
@@ -164,33 +177,42 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
       days.push({
         dateKey: key,
         label: String(d.getDate()),
-        logged: loggedDays.has(key),
+        logged: stats.activeDaySet.has(key),
       });
     }
     return days;
-  }, [reports]);
+  }, [stats.activeDaySet]);
 
-  const handleExportCsv = () => {
+  const handleExportCsv = async () => {
     const csv = exportReportsAsCsv(reports);
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `phiface-daily-log-${getLocalDateKey()}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const filename = `phiface-daily-log-${getLocalDateKey()}.csv`;
+    const res = await exportFileToDevice(filename, csv, 'text/csv;charset=utf-8;');
+    setImportFeedback(
+      res.method === 'android-documents'
+        ? `Exported CSV to phone ${res.savedPath}`
+        : `Downloaded ${filename}`
+    );
   };
 
-  const handleExportJsonBackup = () => {
-    const blob = new Blob([JSON.stringify(reports, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `phiface-backup-${getLocalDateKey()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+  const handleExportJsonBackup = async () => {
+    const payload = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      activityDays,
+      bestStreak: stats.bestStreak,
+      reports,
+    };
+    const filename = `phiface-backup-${getLocalDateKey()}.json`;
+    const res = await exportFileToDevice(
+      filename,
+      JSON.stringify(payload, null, 2),
+      'application/json'
+    );
+    setImportFeedback(
+      res.method === 'android-documents'
+        ? `Saved full backup to phone ${res.savedPath}`
+        : `Downloaded ${filename}`
+    );
   };
 
   const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -200,18 +222,28 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        if (Array.isArray(parsed)) {
-          const valid = parsed.filter(
-            (item) => item && item.id && item.analysis && item.pins
+        const candidateReports = Array.isArray(parsed)
+          ? parsed
+          : parsed && Array.isArray(parsed.reports)
+            ? parsed.reports
+            : null;
+        const candidateDays: string[] | undefined =
+          parsed && !Array.isArray(parsed) && Array.isArray(parsed.activityDays)
+            ? parsed.activityDays.filter((d: unknown): d is string => typeof d === 'string')
+            : undefined;
+
+        if (candidateReports) {
+          const valid = candidateReports.filter(
+            (item: SavedFacialReport) => item && item.id && item.analysis && item.pins
           );
-          if (valid.length === 0) {
-            setImportFeedback('No valid report entries found in that JSON file.');
+          if (valid.length === 0 && (!candidateDays || candidateDays.length === 0)) {
+            setImportFeedback('No valid report or streak entries found in that JSON file.');
           } else {
-            onImportReports(valid);
-            setImportFeedback(`Imported ${valid.length} report(s) into your log.`);
+            onImportReports(valid, candidateDays);
+            setImportFeedback(`Restored ${valid.length} check-in(s) into device storage.`);
           }
         } else {
-          setImportFeedback('Invalid backup format: expected a JSON array of reports.');
+          setImportFeedback('Invalid backup format: select a PhiFace JSON backup file.');
         }
       } catch {
         setImportFeedback('Could not parse JSON file. Please select a valid backup.');
@@ -253,10 +285,19 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
             DAILY PROGRESS &amp; CHECK-IN LOG
           </h3>
           <p className="mt-0.5 text-xs text-[#68737d]">
-            Save daily check-ins, pin your baseline, and track changes over time
+            Scans, daily habits, and saved check-ins automatically update your streak
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {!stats.checkedInToday && (
+            <button
+              onClick={onDailyQuickCheckIn}
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#3b5bdb] px-4 py-2 text-xs font-medium text-white transition hover:bg-indigo-700 sm:min-h-0 sm:rounded sm:px-3 sm:py-1.5"
+            >
+              <CheckCircle2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+              Mark Today Active
+            </button>
+          )}
           {hasActiveAnalysis && (
             <button
               onClick={onSaveCurrentClick}
@@ -281,13 +322,21 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="bento-card rounded-md p-4">
-          <div className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#68737d]">
-            <Flame className="h-3.5 w-3.5 text-[#5f747d]" />
-            DAY STREAK
+          <div className="flex items-center justify-between gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#68737d]">
+            <span className="inline-flex items-center gap-1">
+              <Flame className="h-3.5 w-3.5 text-amber-500" />
+              DAY STREAK
+            </span>
+            <span className="font-mono text-[9.5px] text-[#5f747d]">
+              Best {stats.bestStreak}d
+            </span>
           </div>
-          <div className="mt-1 font-mono text-2xl font-medium text-[#181c22] tabular-nums">
-            {stats.currentStreak}
-            <span className="ml-1 text-xs text-[#68737d]">days</span>
+          <div className="mt-1 flex items-baseline gap-1.5 font-mono text-2xl font-medium text-[#181c22] tabular-nums">
+            <span>{stats.currentStreak}</span>
+            <span className="text-xs text-[#68737d]">days</span>
+          </div>
+          <div className="mt-1 text-[10.5px] font-medium text-[#3b5bdb]">
+            {stats.checkedInToday ? 'Today logged' : 'Check in today to extend'}
           </div>
         </div>
         <div className="bento-card rounded-md p-4">
@@ -406,6 +455,19 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
         )}
       </div>
 
+      {/* Persistent Storage Status Bar */}
+      <div className="bento-card flex flex-wrap items-center justify-between gap-2 rounded-md px-3.5 py-2.5 text-xs">
+        <div className="flex items-center gap-2 text-[#181c22]">
+          <Database className="h-4 w-4 shrink-0 text-[#3b5bdb]" />
+          <span>
+            Auto-saved locally in <strong>{storageLocationLabel}</strong>
+          </span>
+        </div>
+        <span className="font-mono text-[11px] text-[#68737d]">
+          {stats.uniqueDays} active day(s) · {reports.length} report(s)
+        </span>
+      </div>
+
       {/* Filter & Backup Bar */}
       {importFeedback && (
         <div className="flex items-center justify-between rounded border border-slate-300 bg-white px-3 py-2 text-xs text-[#181c22]">
@@ -434,14 +496,14 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
           {reports.length > 0 && (
             <>
               <button
-                onClick={handleExportCsv}
+                onClick={() => void handleExportCsv()}
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-50 sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1.5 sm:text-[11px]"
               >
                 <FileSpreadsheet className="h-4 w-4 text-[#5f747d] sm:h-3.5 sm:w-3.5" />
                 CSV
               </button>
               <button
-                onClick={handleExportJsonBackup}
+                onClick={() => void handleExportJsonBackup()}
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-50 sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1.5 sm:text-[11px]"
               >
                 <Download className="h-4 w-4 text-[#5f747d] sm:h-3.5 sm:w-3.5" />

@@ -175,20 +175,20 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <div className="grid grid-cols-4 gap-1.5">
             {(
               [
-                { id: 'all', label: 'All Insights' },
-                { id: 'skin', label: 'Skin & Eyes' },
-                { id: 'balance', label: 'Symmetry & Ratios' },
-                { id: 'palette', label: 'Colors & Style' },
+                { id: 'all', label: 'All' },
+                { id: 'skin', label: 'Skin' },
+                { id: 'balance', label: 'Ratios' },
+                { id: 'palette', label: 'Palette' },
               ] as const
             ).map((pill) => (
               <button
                 key={pill.id}
                 type="button"
                 onClick={() => setMobileSection(pill.id)}
-                className={`min-h-[40px] shrink-0 rounded-full border px-4 py-2 text-xs font-medium transition ${
+                className={`min-h-[40px] rounded-full border px-2 py-2 text-xs font-medium transition ${
                   mobileSection === pill.id
                     ? 'border-[#181c22] bg-[#181c22] text-white shadow-xs'
                     : 'border-slate-300/80 bg-white text-[#68737d]'
@@ -217,7 +217,7 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
             </span>
           </div>
 
-          <div className="h-[430px] overflow-hidden rounded-lg border border-slate-200/80 sm:h-[480px] sm:rounded xl:h-auto xl:min-h-[380px] xl:flex-1">
+          <div className="h-[520px] overflow-hidden rounded-lg border border-slate-200/80 sm:h-[520px] sm:rounded xl:h-auto xl:min-h-[420px] xl:flex-1">
             {canvasSlot}
           </div>
         </div>

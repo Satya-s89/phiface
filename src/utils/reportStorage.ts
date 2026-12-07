@@ -11,6 +11,48 @@ import {
 
 const STORAGE_KEY = 'phiface.savedReports.v1';
 const PROFILE_STORAGE_KEY = 'phiface.userProfile.v1';
+const ACTIVITY_DAYS_KEY = 'phiface.activityDays.v1';
+const BEST_STREAK_KEY = 'phiface.bestStreak.v1';
+
+export function loadActivityDays(): string[] {
+  try {
+    const raw = localStorage.getItem(ACTIVITY_DAYS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? Array.from(new Set(parsed.filter((d): d is string => typeof d === 'string')))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveActivityDays(days: string[]): void {
+  try {
+    const unique = Array.from(new Set(days)).sort();
+    localStorage.setItem(ACTIVITY_DAYS_KEY, JSON.stringify(unique));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadBestStreak(): number {
+  try {
+    const raw = localStorage.getItem(BEST_STREAK_KEY);
+    const num = Number(raw);
+    return Number.isFinite(num) && num >= 0 ? num : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveBestStreak(best: number): void {
+  try {
+    localStorage.setItem(BEST_STREAK_KEY, String(Math.max(0, Math.round(best))));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 export const DEFAULT_USER_PROFILE: UserProfile = {
   name: '',
@@ -147,19 +189,72 @@ export function buildReportEntry(params: {
   };
 }
 
-export function computeTrackingStats(reports: SavedFacialReport[]): {
+export function computeTrackingStats(
+  reports: SavedFacialReport[],
+  activityDays: string[] = [],
+  savedBestStreak = 0
+): {
   totalReports: number;
   uniqueDays: number;
   currentStreak: number;
+  bestStreak: number;
+  checkedInToday: boolean;
+  activeDaySet: Set<string>;
   latestHarmony: number | null;
   harmonyDeltaFromFirst: number | null;
   symmetryDeltaFromFirst: number | null;
 } {
+  const activeDaySet = new Set<string>([
+    ...reports.map((r) => r.dateKey),
+    ...activityDays,
+  ]);
+  const today = new Date();
+  const todayKey = getLocalDateKey(today);
+  const checkedInToday = activeDaySet.has(todayKey);
+
+  // Current streak: consecutive days ending today (or yesterday if today hasn't been logged yet)
+  let streak = 0;
+  for (let offset = 0; offset < 365; offset++) {
+    const checkDate = new Date(today);
+    checkDate.setDate(today.getDate() - offset);
+    const key = getLocalDateKey(checkDate);
+    if (activeDaySet.has(key)) {
+      streak++;
+    } else if (offset === 0) {
+      continue;
+    } else {
+      break;
+    }
+  }
+
+  // Scan all active days to find longest historical run as well
+  const sortedKeys = Array.from(activeDaySet).sort();
+  let maxHistoricalRun = streak;
+  let running = 0;
+  let prevTime: number | null = null;
+  for (const key of sortedKeys) {
+    const [y, m, d] = key.split('-').map(Number);
+    if (!y || !m || !d) continue;
+    const t = new Date(y, m - 1, d).getTime();
+    if (prevTime !== null && Math.round((t - prevTime) / 86400000) === 1) {
+      running++;
+    } else {
+      running = 1;
+    }
+    if (running > maxHistoricalRun) maxHistoricalRun = running;
+    prevTime = t;
+  }
+
+  const bestStreak = Math.max(savedBestStreak, streak, maxHistoricalRun);
+
   if (reports.length === 0) {
     return {
       totalReports: 0,
-      uniqueDays: 0,
-      currentStreak: 0,
+      uniqueDays: activeDaySet.size,
+      currentStreak: streak,
+      bestStreak,
+      checkedInToday,
+      activeDaySet,
       latestHarmony: null,
       harmonyDeltaFromFirst: null,
       symmetryDeltaFromFirst: null,
@@ -170,28 +265,13 @@ export function computeTrackingStats(reports: SavedFacialReport[]): {
   const first = asc[0];
   const latest = asc[asc.length - 1];
 
-  const daySet = new Set(reports.map((r) => r.dateKey));
-  // Compute consecutive day streak ending today or yesterday
-  const today = new Date();
-  let streak = 0;
-  for (let offset = 0; offset < 365; offset++) {
-    const checkDate = new Date(today);
-    checkDate.setDate(today.getDate() - offset);
-    const key = getLocalDateKey(checkDate);
-    if (daySet.has(key)) {
-      streak++;
-    } else if (offset === 0) {
-      // Allow streak to still count if user hasn't logged today yet, starting from yesterday
-      continue;
-    } else {
-      break;
-    }
-  }
-
   return {
     totalReports: reports.length,
-    uniqueDays: daySet.size,
+    uniqueDays: activeDaySet.size,
     currentStreak: streak,
+    bestStreak,
+    checkedInToday,
+    activeDaySet,
     latestHarmony: latest.analysis.overallHarmonyScore,
     harmonyDeltaFromFirst:
       reports.length >= 2

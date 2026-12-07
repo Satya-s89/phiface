@@ -26,6 +26,7 @@ interface ActionPlanTabProps {
   analysis: FacialAnalysisResult | null;
   diagnostics?: ImageDiagnostics | null;
   profile: UserProfile;
+  onActivityLogged?: () => void;
 }
 
 const CATEGORY_ICON: Record<ImprovementRecommendation['category'], React.ReactNode> = {
@@ -57,6 +58,7 @@ export const ActionPlanTab: React.FC<ActionPlanTabProps> = ({
   analysis,
   diagnostics,
   profile,
+  onActivityLogged,
 }) => {
   const todayKey = getLocalDateKey();
   const [checkedIds, setCheckedIds] = useState<string[]>(() =>
@@ -69,6 +71,9 @@ export const ActionPlanTab: React.FC<ActionPlanTabProps> = ({
         ? prev.filter((item) => item !== id)
         : [...prev, id];
       saveTodayHabits(next, todayKey);
+      if (next.length > 0 && onActivityLogged) {
+        onActivityLogged();
+      }
       return next;
     });
   };

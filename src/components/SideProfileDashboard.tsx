@@ -165,7 +165,7 @@ export const SideProfileDashboard: React.FC<SideProfileDashboardProps> = ({
             </span>
           </div>
 
-          <div className="h-[430px] overflow-hidden rounded-lg border border-slate-200/80 sm:h-[480px] sm:rounded xl:h-auto xl:min-h-[380px] xl:flex-1">
+          <div className="h-[520px] overflow-hidden rounded-lg border border-slate-200/80 sm:h-[520px] sm:rounded xl:h-auto xl:min-h-[420px] xl:flex-1">
             {canvasSlot}
           </div>
         </div>

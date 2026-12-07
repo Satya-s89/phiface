@@ -70,29 +70,37 @@ export const DAILY_PREP_HABITS: DailyHabitItem[] = [
 
 const HABIT_STORAGE_KEY = 'phiface.dailyHabits.v1';
 
-export function loadTodayHabits(dateKey: string = getLocalDateKey()): string[] {
+export function loadAllDailyHabits(): Record<string, string[]> {
   try {
     const raw = localStorage.getItem(HABIT_STORAGE_KEY);
-    if (!raw) return [];
+    if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, string[]>;
-    return Array.isArray(parsed[dateKey]) ? parsed[dateKey] : [];
+    return parsed && typeof parsed === 'object' ? parsed : {};
   } catch {
-    return [];
+    return {};
   }
+}
+
+export function saveAllDailyHabits(habits: Record<string, string[]>): void {
+  try {
+    localStorage.setItem(HABIT_STORAGE_KEY, JSON.stringify(habits));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function loadTodayHabits(dateKey: string = getLocalDateKey()): string[] {
+  const all = loadAllDailyHabits();
+  return Array.isArray(all[dateKey]) ? all[dateKey] : [];
 }
 
 export function saveTodayHabits(
   checkedIds: string[],
   dateKey: string = getLocalDateKey()
 ): void {
-  try {
-    const raw = localStorage.getItem(HABIT_STORAGE_KEY);
-    const parsed: Record<string, string[]> = raw ? JSON.parse(raw) : {};
-    parsed[dateKey] = checkedIds;
-    localStorage.setItem(HABIT_STORAGE_KEY, JSON.stringify(parsed));
-  } catch {
-    // Ignore storage quota errors
-  }
+  const parsed = loadAllDailyHabits();
+  parsed[dateKey] = checkedIds;
+  saveAllDailyHabits(parsed);
 }
 
 const FACE_SHAPE_STYLING: Record<

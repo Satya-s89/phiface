@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   FilePlus2,
   FileText,
+  Flame,
   GitCompareArrows,
   LayoutGrid,
   ListChecks,
@@ -48,13 +49,27 @@ import {
 import { detectFaceInImage } from './utils/faceLandmarker';
 import { computeImageDiagnostics } from './utils/imageDiagnostics';
 import {
+  loadAllDailyHabits,
+  saveAllDailyHabits,
+} from './utils/improvementCoach';
+import {
+  getStorageBackendLabel,
+  hydrateAllAppData,
+  persistAllAppData,
+} from './utils/persistentDb';
+import {
   buildReportEntry,
+  computeTrackingStats,
   createSample7DayReports,
   createThumbnailDataUrl,
   getLocalDateKey,
+  loadActivityDays,
+  loadBestStreak,
   loadSavedReports,
   loadUserProfile,
   persistReports,
+  saveActivityDays,
+  saveBestStreak,
   saveUserProfile,
 } from './utils/reportStorage';
 import {
@@ -133,6 +148,11 @@ export function App() {
   const [reports, setReports] = useState<SavedFacialReport[]>(() =>
     loadSavedReports()
   );
+  const [activityDays, setActivityDays] = useState<string[]>(() =>
+    loadActivityDays()
+  );
+  const [bestStreak, setBestStreak] = useState<number>(() => loadBestStreak());
+  const [hydrated, setHydrated] = useState(false);
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
@@ -147,6 +167,69 @@ export function App() {
   const [compareAId, setCompareAId] = useState<string>('');
   const [compareBId, setCompareBId] = useState<string>('__current__');
 
+  const streakStats = useMemo(
+    () => computeTrackingStats(reports, activityDays, bestStreak),
+    [reports, activityDays, bestStreak]
+  );
+
+  // Hydrate persistent Android AppStorage / IndexedDB data on startup
+  useEffect(() => {
+    let active = true;
+    hydrateAllAppData()
+      .then((snap) => {
+        if (!active || !snap) return;
+        if (Array.isArray(snap.reports) && snap.reports.length > 0) {
+          setReports((prev) => {
+            if (prev.length >= snap.reports.length) return prev;
+            persistReports(snap.reports);
+            return snap.reports;
+          });
+        }
+        if (snap.profile) {
+          setUserProfile((prev) => {
+            const merged = prev.name || prev.baselineReportId ? prev : snap.profile;
+            saveUserProfile(merged);
+            return merged;
+          });
+        }
+        if (snap.dailyHabits && Object.keys(snap.dailyHabits).length > 0) {
+          const existing = loadAllDailyHabits();
+          const mergedHabits = { ...snap.dailyHabits, ...existing };
+          saveAllDailyHabits(mergedHabits);
+        }
+        if (Array.isArray(snap.activityDays) && snap.activityDays.length > 0) {
+          setActivityDays((prev) => {
+            const merged = Array.from(new Set([...snap.activityDays, ...prev])).sort();
+            saveActivityDays(merged);
+            return merged;
+          });
+        }
+        if (typeof snap.bestStreak === 'number') {
+          setBestStreak((prev) => {
+            const nextBest = Math.max(prev, snap.bestStreak);
+            saveBestStreak(nextBest);
+            return nextBest;
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setHydrated(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const markTodayActive = useCallback(() => {
+    const todayKey = getLocalDateKey();
+    setActivityDays((prev) => {
+      if (prev.includes(todayKey)) return prev;
+      const next = [...prev, todayKey];
+      saveActivityDays(next);
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     saveUserProfile(userProfile);
   }, [userProfile]);
@@ -159,6 +242,29 @@ export function App() {
       setStorageNotice(null);
     }
   }, [reports]);
+
+  useEffect(() => {
+    saveActivityDays(activityDays);
+  }, [activityDays]);
+
+  useEffect(() => {
+    if (streakStats.bestStreak > bestStreak) {
+      setBestStreak(streakStats.bestStreak);
+      saveBestStreak(streakStats.bestStreak);
+    }
+  }, [streakStats.bestStreak, bestStreak]);
+
+  // Mirror state to durable IndexedDB + native Android filesystem
+  useEffect(() => {
+    if (!hydrated) return;
+    void persistAllAppData({
+      reports,
+      profile: userProfile,
+      dailyHabits: loadAllDailyHabits(),
+      activityDays,
+      bestStreak: Math.max(bestStreak, streakStats.bestStreak),
+    });
+  }, [hydrated, reports, userProfile, activityDays, bestStreak, streakStats.bestStreak]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -293,13 +399,14 @@ export function App() {
   const handleFile = useCallback(
     (file: File) => {
       const url = URL.createObjectURL(file);
+      markTodayActive();
       if (analysisMode === 'side') {
         void processSideImageSource(url, true, false);
       } else {
         void processImageSource(url, true);
       }
     },
-    [analysisMode, processImageSource, processSideImageSource]
+    [analysisMode, markTodayActive, processImageSource, processSideImageSource]
   );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -419,6 +526,9 @@ export function App() {
       analysis,
     });
     setReports((prev) => [entry, ...prev]);
+    setActivityDays((prev) =>
+      prev.includes(entry.dateKey) ? prev : [...prev, entry.dateKey]
+    );
     setCompareAId(entry.id);
     setToastMessage(`Saved "${entry.title}" to Daily Log.`);
   };
@@ -476,7 +586,10 @@ export function App() {
     }
   };
 
-  const handleImportReports = (imported: SavedFacialReport[]) => {
+  const handleImportReports = (
+    imported: SavedFacialReport[],
+    importedActivityDays?: string[]
+  ) => {
     setReports((prev) => {
       const existingIds = new Set(prev.map((r) => r.id));
       const merged = [...prev];
@@ -487,16 +600,24 @@ export function App() {
       }
       return merged.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     });
+    if (importedActivityDays && importedActivityDays.length > 0) {
+      setActivityDays((prev) =>
+        Array.from(new Set([...prev, ...importedActivityDays])).sort()
+      );
+    }
   };
 
   const handleSeedSampleWeek = () => {
     const sample = createSample7DayReports();
     setReports(sample);
+    setActivityDays((prev) =>
+      Array.from(new Set([...prev, ...sample.map((s) => s.dateKey)])).sort()
+    );
     if (sample.length >= 2) {
       setCompareAId(sample[sample.length - 1].id);
       setCompareBId(sample[0].id);
     }
-    setToastMessage('Loaded 7-day sample log.');
+    setToastMessage('Loaded 7-day sample log & updated streak.');
   };
 
   const navTabs: Array<{
@@ -596,10 +717,29 @@ export function App() {
                 <h1 className="text-xs font-bold uppercase tracking-[0.12em] text-[#181c22] sm:text-sm">
                   PHIFACE
                 </h1>
-                <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-[#5f747d] sm:px-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!streakStats.checkedInToday) {
+                      markTodayActive();
+                      setToastMessage('Today checked in — streak updated.');
+                    } else {
+                      setActiveView('tracker');
+                    }
+                  }}
+                  title="Daily Streak"
+                  className={`inline-flex min-h-[30px] items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold transition ${
+                    streakStats.checkedInToday
+                      ? 'border-amber-300 bg-amber-50 text-amber-800'
+                      : 'border-slate-200 bg-slate-100 text-[#5f747d]'
+                  }`}
+                >
+                  <Flame className="h-3 w-3 text-amber-500" />
+                  <span className="font-mono tabular-nums">{streakStats.currentStreak}d</span>
+                </button>
+                <span className="hidden items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-[#5f747d] sm:inline-flex">
                   <Lock className="h-2.5 w-2.5" />
-                  <span className="sm:hidden">Local</span>
-                  <span className="hidden sm:inline">Private · Local</span>
+                  Private · Local
                 </span>
               </div>
             </div>
@@ -847,14 +987,22 @@ export function App() {
             analysis={analysis}
             diagnostics={diagnostics}
             profile={userProfile}
+            onActivityLogged={markTodayActive}
           />
         )}
 
         {activeView === 'tracker' && (
           <TrackerTab
             reports={reports}
+            activityDays={activityDays}
+            bestStreak={bestStreak}
+            storageLocationLabel={getStorageBackendLabel()}
             hasActiveAnalysis={Boolean(analysis)}
             baselineReportId={userProfile.baselineReportId}
+            onDailyQuickCheckIn={() => {
+              markTodayActive();
+              setToastMessage('Today marked active — streak updated.');
+            }}
             onToggleBaseline={handleToggleBaseline}
             onSaveCurrentClick={() => setSaveModalOpen(true)}
             onLoadReportOnCanvas={handleLoadReportOnCanvas}
@@ -951,6 +1099,7 @@ export function App() {
         isOpen={webcamOpen}
         onClose={() => setWebcamOpen(false)}
         onCapture={(dataUrl) => {
+          markTodayActive();
           if (analysisMode === 'side') {
             void processSideImageSource(dataUrl, false, false);
           } else {
