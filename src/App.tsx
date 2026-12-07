@@ -506,18 +506,18 @@ export function App() {
     icon: React.ReactNode;
     badge?: number;
   }> = [
-    { id: 'dashboard', label: 'Dashboard', mobileLabel: 'Scan', icon: <LayoutGrid className="h-3.5 w-3.5" /> },
-    { id: 'skin', label: 'Skin & Texture', mobileLabel: 'Skin', icon: <Sparkles className="h-3.5 w-3.5" /> },
-    { id: 'ratios', label: 'All Ratios', mobileLabel: 'Ratios', icon: <Ruler className="h-3.5 w-3.5" /> },
-    { id: 'plan', label: 'Action Plan', mobileLabel: 'Plan', icon: <ListChecks className="h-3.5 w-3.5" /> },
+    { id: 'dashboard', label: 'Dashboard', mobileLabel: 'Scan', icon: <LayoutGrid className="h-5 w-5 md:h-3.5 md:w-3.5" /> },
+    { id: 'skin', label: 'Skin & Texture', mobileLabel: 'Skin', icon: <Sparkles className="h-5 w-5 md:h-3.5 md:w-3.5" /> },
+    { id: 'ratios', label: 'All Ratios', mobileLabel: 'Ratios', icon: <Ruler className="h-5 w-5 md:h-3.5 md:w-3.5" /> },
+    { id: 'plan', label: 'Action Plan', mobileLabel: 'Plan', icon: <ListChecks className="h-5 w-5 md:h-3.5 md:w-3.5" /> },
     {
       id: 'tracker',
       label: 'Daily Log',
       mobileLabel: 'Log',
-      icon: <CalendarDays className="h-3.5 w-3.5" />,
+      icon: <CalendarDays className="h-5 w-5 md:h-3.5 md:w-3.5" />,
       badge: reports.length > 0 ? reports.length : undefined,
     },
-    { id: 'compare', label: 'Compare', mobileLabel: 'Compare', icon: <GitCompareArrows className="h-3.5 w-3.5" /> },
+    { id: 'compare', label: 'Compare', mobileLabel: 'Compare', icon: <GitCompareArrows className="h-5 w-5 md:h-3.5 md:w-3.5" /> },
   ];
 
   const canvasElement = (
@@ -632,12 +632,13 @@ export function App() {
           </nav>
 
           {/* Right Actions */}
-          <div className="order-2 flex items-center gap-1.5 md:order-3">
+          <div className="order-2 flex items-center gap-2 md:order-3 sm:gap-1.5">
             <button
               onClick={() => setProfileModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-[#181c22] transition hover:bg-slate-50"
+              aria-label="Personalize Profile"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-50 sm:min-h-0 sm:min-w-0 sm:rounded sm:px-2.5 sm:py-1.5"
             >
-              <User className="h-3.5 w-3.5 text-[#5f747d]" />
+              <User className="h-4 w-4 text-[#5f747d] sm:h-3.5 sm:w-3.5" />
               <span className="hidden sm:inline">
                 {userProfile.name ? userProfile.name : 'Personalize'}
               </span>
@@ -647,9 +648,9 @@ export function App() {
               <>
                 <button
                   onClick={() => setSaveModalOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded bg-[#181c22] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800"
+                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-[#181c22] px-3.5 py-2 text-xs font-medium text-white transition hover:bg-slate-800 sm:min-h-0 sm:rounded sm:px-3 sm:py-1.5"
                 >
-                  <FilePlus2 className="h-3.5 w-3.5" />
+                  <FilePlus2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                   <span className="hidden sm:inline">Save Check-In</span>
                   <span className="sm:hidden">Save</span>
                 </button>
@@ -666,9 +667,10 @@ export function App() {
                       analysis,
                     })
                   }
-                  className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-[#181c22] transition hover:bg-slate-50"
+                  aria-label="Open Report"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-50 sm:min-h-0 sm:min-w-0 sm:rounded sm:px-2.5 sm:py-1.5"
                 >
-                  <FileText className="h-3.5 w-3.5 text-[#5f747d]" />
+                  <FileText className="h-4 w-4 text-[#5f747d] sm:h-3.5 sm:w-3.5" />
                   <span className="hidden sm:inline">Report</span>
                 </button>
               </>
@@ -687,7 +689,7 @@ export function App() {
       <main className="flex-1 p-2.5 pb-24 sm:p-5 md:pb-6 print:hidden">
         {(activeView === 'dashboard' || activeView === 'ratios') && (
           <div className="mx-auto mb-3 flex w-full max-w-[1600px] items-center justify-between gap-2">
-            <div className="inline-flex rounded-lg border border-slate-300/80 bg-white p-0.5 shadow-2xs sm:rounded-md">
+            <div className="grid w-full grid-cols-2 rounded-xl border border-slate-300/80 bg-white p-1 shadow-2xs sm:inline-flex sm:w-auto sm:rounded-md sm:p-0.5">
               {(
                 [
                   { id: 'front', label: 'Front View' },
@@ -698,7 +700,7 @@ export function App() {
                   key={m.id}
                   type="button"
                   onClick={() => handleModeSwitch(m.id)}
-                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition sm:rounded sm:px-3 sm:py-1 ${
+                  className={`min-h-[42px] rounded-lg px-4 py-2 text-xs font-semibold transition sm:min-h-0 sm:rounded sm:px-3.5 sm:py-1.5 ${
                     analysisMode === m.id
                       ? 'bg-[#181c22] text-white shadow-xs'
                       : 'text-[#68737d] hover:text-[#181c22]'
@@ -762,7 +764,7 @@ export function App() {
                       <button
                         key={f.id}
                         onClick={() => setSideRatioFilter(f.id)}
-                        className={`rounded px-3 py-1 text-xs font-medium transition ${
+                        className={`min-h-[40px] rounded-lg px-3.5 py-2 text-xs font-medium transition sm:min-h-0 sm:rounded sm:px-3 sm:py-1 ${
                           sideRatioFilter === f.id
                             ? 'bg-[#181c22] text-white'
                             : 'bg-slate-100 text-[#68737d] hover:text-[#181c22]'
@@ -815,7 +817,7 @@ export function App() {
                       <button
                         key={f.id}
                         onClick={() => setRatioFilter(f.id)}
-                        className={`rounded px-3 py-1 text-xs font-medium transition ${
+                        className={`min-h-[40px] rounded-lg px-3.5 py-2 text-xs font-medium transition sm:min-h-0 sm:rounded sm:px-3 sm:py-1 ${
                           ratioFilter === f.id
                             ? 'bg-[#181c22] text-white'
                             : 'bg-slate-100 text-[#68737d] hover:text-[#181c22]'
@@ -888,7 +890,7 @@ export function App() {
       {/* Mobile Bottom App Dock */}
       <nav
         aria-label="Mobile Navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-slate-300/90 bg-white/95 px-1 pt-1 pb-[max(0.4rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(15,23,42,0.06)] backdrop-blur-md md:hidden print:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-slate-300/90 bg-white/95 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(15,23,42,0.08)] backdrop-blur-md md:hidden print:hidden"
       >
         {navTabs.map((tab) => {
           const active = activeView === tab.id;
@@ -896,9 +898,9 @@ export function App() {
             <button
               key={tab.id}
               onClick={() => setActiveView(tab.id)}
-              className={`relative flex flex-col items-center justify-center gap-0.5 rounded-lg py-1.5 text-[10px] font-medium transition ${
+              className={`relative flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl py-2 text-[11px] font-medium transition ${
                 active
-                  ? 'bg-[#181c22]/6 font-semibold text-[#181c22]'
+                  ? 'bg-[#181c22]/8 font-semibold text-[#181c22]'
                   : 'text-[#68737d] active:bg-slate-100'
               }`}
             >
@@ -907,7 +909,7 @@ export function App() {
               </span>
               <span className="leading-tight">{tab.mobileLabel}</span>
               {tab.badge !== undefined && (
-                <span className="absolute right-2 top-1 rounded-full bg-[#3b5bdb] px-1 font-mono text-[8.5px] leading-tight text-white">
+                <span className="absolute right-2 top-1.5 rounded-full bg-[#3b5bdb] px-1.5 font-mono text-[9px] leading-tight text-white">
                   {tab.badge}
                 </span>
               )}

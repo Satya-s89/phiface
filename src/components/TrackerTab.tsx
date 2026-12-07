@@ -260,18 +260,18 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
           {hasActiveAnalysis && (
             <button
               onClick={onSaveCurrentClick}
-              className="inline-flex items-center gap-1.5 rounded bg-[#181c22] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#181c22] px-4 py-2 text-xs font-medium text-white transition hover:bg-slate-800 sm:min-h-0 sm:rounded sm:px-3 sm:py-1.5"
             >
-              <CalendarCheck className="h-3.5 w-3.5" />
+              <CalendarCheck className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               Save Today&apos;s Check-In
             </button>
           )}
           {reports.length === 0 && (
             <button
               onClick={onSeedSampleWeek}
-              className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-medium text-[#181c22] transition hover:bg-slate-100"
+              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-4 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:px-3 sm:py-1.5"
             >
-              <Sparkles className="h-3.5 w-3.5 text-[#5f747d]" />
+              <Sparkles className="h-4 w-4 text-[#5f747d] sm:h-3.5 sm:w-3.5" />
               Load 7-Day Sample Log
             </button>
           )}
@@ -430,28 +430,28 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
             className="w-full rounded border border-slate-300 bg-white py-1.5 pl-8 pr-3 text-xs text-[#181c22] placeholder:text-[#68737d] outline-none"
           />
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-1.5">
           {reports.length > 0 && (
             <>
               <button
                 onClick={handleExportCsv}
-                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-50"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-50 sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1.5 sm:text-[11px]"
               >
-                <FileSpreadsheet className="h-3.5 w-3.5 text-[#5f747d]" />
+                <FileSpreadsheet className="h-4 w-4 text-[#5f747d] sm:h-3.5 sm:w-3.5" />
                 CSV
               </button>
               <button
                 onClick={handleExportJsonBackup}
-                className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-50"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-50 sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1.5 sm:text-[11px]"
               >
-                <Download className="h-3.5 w-3.5 text-[#5f747d]" />
+                <Download className="h-4 w-4 text-[#5f747d] sm:h-3.5 sm:w-3.5" />
                 Backup
               </button>
             </>
           )}
           <button
             onClick={() => importRef.current?.click()}
-            className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-50"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-50 sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1.5 sm:text-[11px]"
           >
             <Upload className="h-3.5 w-3.5 text-[#5f747d]" />
             Import
@@ -511,7 +511,7 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                 )}
               </div>
 
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-1">
                 <button
                   onClick={() => onToggleBaseline(rep.id)}
                   title={
@@ -519,43 +519,46 @@ export const TrackerTab: React.FC<TrackerTabProps> = ({
                       ? 'Pinned as Baseline'
                       : 'Pin as Baseline'
                   }
-                  className={`rounded p-1.5 transition ${
+                  className={`inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 transition sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1.5 ${
                     baselineReportId === rep.id
                       ? 'bg-[#181c22] text-white'
                       : 'text-[#68737d] hover:bg-slate-100'
                   }`}
                 >
                   <Star
-                    className="h-3.5 w-3.5"
+                    className="h-4 w-4 sm:h-3.5 sm:w-3.5"
                     fill={baselineReportId === rep.id ? 'currentColor' : 'none'}
                   />
                 </button>
                 <button
                   onClick={() => onLoadReportOnCanvas(rep)}
-                  className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-medium text-[#181c22] hover:bg-slate-100"
+                  className="inline-flex min-h-[40px] items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-[#181c22] hover:bg-slate-100 sm:min-h-0 sm:rounded sm:px-2 sm:py-1 sm:text-[10.5px]"
                 >
                   Load
                 </button>
                 <button
                   onClick={() => onOpenFullReport(rep)}
                   title="Export Report"
-                  className="rounded p-1.5 text-[#5f747d] hover:bg-slate-100"
+                  aria-label="Export Report"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-[#5f747d] hover:bg-slate-100 sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1.5"
                 >
-                  <FileText className="h-3.5 w-3.5" />
+                  <FileText className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 </button>
                 <button
                   onClick={() => onCompareReport(rep.id)}
                   title="Compare"
-                  className="rounded p-1.5 text-[#3b5bdb] hover:bg-slate-100"
+                  aria-label="Compare Report"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-[#3b5bdb] hover:bg-slate-100 sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1.5"
                 >
-                  <GitCompareArrows className="h-3.5 w-3.5" />
+                  <GitCompareArrows className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 </button>
                 <button
                   onClick={() => onDeleteReport(rep.id)}
                   title="Delete"
-                  className="rounded p-1.5 text-[#68737d] hover:bg-rose-50 hover:text-rose-600"
+                  aria-label="Delete Report"
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-[#68737d] hover:bg-rose-50 hover:text-rose-600 sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1.5"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                 </button>
               </div>
             </div>

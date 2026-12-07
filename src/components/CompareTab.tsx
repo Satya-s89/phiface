@@ -162,7 +162,7 @@ export const CompareTab: React.FC<CompareTabProps> = ({
           <select
             value={entryA.id}
             onChange={(e) => onSelectA(e.target.value)}
-            className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-[#181c22] outline-none"
+            className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-[#181c22] outline-none sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1.5"
           >
             {options.map((o) => (
               <option key={o.id} value={o.id}>
@@ -176,13 +176,14 @@ export const CompareTab: React.FC<CompareTabProps> = ({
           <button
             type="button"
             title="Swap Baseline A and Target B"
+            aria-label="Swap Baseline and Comparison"
             onClick={() => {
               onSelectA(entryB.id);
               onSelectB(entryA.id);
             }}
-            className="rounded border border-slate-300 bg-slate-50 p-1.5 text-[#181c22] transition hover:bg-slate-100"
+            className="inline-flex min-h-[42px] min-w-[48px] items-center justify-center rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1.5"
           >
-            <ArrowLeftRight className="h-3.5 w-3.5" />
+            <ArrowLeftRight className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </button>
         </div>
 
@@ -193,7 +194,7 @@ export const CompareTab: React.FC<CompareTabProps> = ({
           <select
             value={entryB.id}
             onChange={(e) => onSelectB(e.target.value)}
-            className="w-full rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-[#181c22] outline-none"
+            className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-[#181c22] outline-none sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1.5"
           >
             {options.map((o) => (
               <option key={o.id} value={o.id}>

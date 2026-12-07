@@ -131,7 +131,7 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
             <button
               type="button"
               onClick={onOpenRatiosTab}
-              className="bento-card flex flex-col items-start rounded-xl p-3 text-left transition active:scale-[0.98]"
+              className="bento-card flex min-h-[78px] flex-col justify-between rounded-xl p-3.5 text-left transition active:scale-[0.98]"
             >
               <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#68737d]">
                 Golden φ
@@ -145,7 +145,7 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
             <button
               type="button"
               onClick={onOpenSkinTab}
-              className="bento-card flex flex-col items-start rounded-xl p-3 text-left transition active:scale-[0.98]"
+              className="bento-card flex min-h-[78px] flex-col justify-between rounded-xl p-3.5 text-left transition active:scale-[0.98]"
             >
               <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#68737d]">
                 Skin Clarity
@@ -161,7 +161,7 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
             <button
               type="button"
               onClick={onOpenRatiosTab}
-              className="bento-card flex flex-col items-start rounded-xl p-3 text-left transition active:scale-[0.98]"
+              className="bento-card flex min-h-[78px] flex-col justify-between rounded-xl p-3.5 text-left transition active:scale-[0.98]"
             >
               <span className="text-[9.5px] font-semibold uppercase tracking-wider text-[#68737d]">
                 Symmetry
@@ -188,7 +188,7 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
                 key={pill.id}
                 type="button"
                 onClick={() => setMobileSection(pill.id)}
-                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[11px] font-medium transition ${
+                className={`min-h-[40px] shrink-0 rounded-full border px-4 py-2 text-xs font-medium transition ${
                   mobileSection === pill.id
                     ? 'border-[#181c22] bg-[#181c22] text-white shadow-xs'
                     : 'border-slate-300/80 bg-white text-[#68737d]'
@@ -405,7 +405,7 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
             <button
               type="button"
               onClick={onOpenSkinTab}
-              className="text-[10.5px] font-semibold text-[#3b5bdb] hover:underline"
+              className="min-h-[36px] rounded px-2.5 py-1 text-xs font-semibold text-[#3b5bdb] hover:bg-slate-100 sm:min-h-0 sm:px-0 sm:py-0 sm:text-[10.5px] sm:hover:bg-transparent sm:hover:underline"
             >
               Skin Map →
             </button>
@@ -448,7 +448,7 @@ export const BentoDashboard: React.FC<BentoDashboardProps> = ({
             <button
               type="button"
               onClick={onOpenSkinTab}
-              className="mt-2.5 flex w-full items-center justify-between gap-2 rounded border border-slate-200 bg-[#f8f9fa] px-2.5 py-1.5 text-left text-[10.5px] transition hover:bg-slate-100"
+              className="mt-2.5 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-[#f8f9fa] px-3 py-2 text-left text-xs transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1.5 sm:text-[10.5px]"
             >
               <span className="truncate text-[#181c22]">
                 <strong className="font-semibold">

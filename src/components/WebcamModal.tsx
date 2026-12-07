@@ -93,7 +93,8 @@ export const WebcamModal: React.FC<WebcamModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="rounded p-1 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22]"
+            aria-label="Close camera"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22] sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1"
           >
             <X className="h-4 w-4" />
           </button>
@@ -122,19 +123,19 @@ export const WebcamModal: React.FC<WebcamModalProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-200 px-4 py-3">
+        <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 px-4 py-3 sm:gap-2">
           <button
             onClick={onClose}
-            className="rounded border border-slate-300 px-4 py-1.5 text-xs font-medium text-[#68737d] transition hover:bg-slate-50"
+            className="min-h-[44px] rounded-lg border border-slate-300 px-5 py-2.5 text-xs font-medium text-[#68737d] transition hover:bg-slate-50 sm:min-h-0 sm:rounded sm:px-4 sm:py-1.5"
           >
             Cancel
           </button>
           <button
             disabled={!ready || Boolean(error)}
             onClick={handleCapture}
-            className="inline-flex items-center gap-1.5 rounded bg-[#181c22] px-4 py-1.5 text-xs font-medium text-white transition hover:bg-slate-800 disabled:opacity-40"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#181c22] px-5 py-2.5 text-xs font-medium text-white transition hover:bg-slate-800 disabled:opacity-40 sm:min-h-0 sm:rounded sm:px-4 sm:py-1.5"
           >
-            <Camera className="h-3.5 w-3.5" />
+            <Camera className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             Capture &amp; Analyze
           </button>
         </div>

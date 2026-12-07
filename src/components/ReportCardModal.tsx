@@ -284,38 +284,38 @@ export const ReportCardModal: React.FC<ReportCardModalProps> = ({
             <FileText className="h-4 w-4 text-[#5f747d]" />
             Facial Report
           </div>
-          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={handleCopyMarkdown}
-              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-50 sm:text-xs"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-50 sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1.5"
             >
               {copied ? (
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                <Check className="h-4 w-4 text-emerald-600 sm:h-3.5 sm:w-3.5" />
               ) : (
-                <Copy className="h-3.5 w-3.5 text-[#5f747d]" />
+                <Copy className="h-4 w-4 text-[#5f747d] sm:h-3.5 sm:w-3.5" />
               )}
               {copied ? 'Copied' : 'Copy'}
             </button>
             <button
               onClick={() => void handleDownloadCardPng()}
-              className="inline-flex items-center gap-1 rounded bg-[#181c22] px-2.5 py-1.5 text-[11px] font-medium text-white transition hover:bg-slate-800 sm:px-3 sm:text-xs"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#181c22] px-3.5 py-2 text-xs font-medium text-white transition hover:bg-slate-800 sm:min-h-0 sm:rounded sm:px-3 sm:py-1.5"
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               <span className="sm:hidden">PNG</span>
               <span className="hidden sm:inline">Report Card PNG</span>
             </button>
             <button
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1 rounded border border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-100 sm:text-xs"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1.5"
             >
-              <Printer className="h-3.5 w-3.5 text-[#5f747d]" />
+              <Printer className="h-4 w-4 text-[#5f747d] sm:h-3.5 sm:w-3.5" />
               <span className="hidden sm:inline">Print / PDF</span>
               <span className="sm:hidden">PDF</span>
             </button>
             <button
               onClick={onClose}
               aria-label="Close report"
-              className="rounded p-1 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22]"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22] sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1"
             >
               <X className="h-4 w-4" />
             </button>

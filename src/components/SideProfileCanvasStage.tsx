@@ -311,27 +311,27 @@ export const SideProfileCanvasStage: React.FC<SideProfileCanvasStageProps> = ({
       }`}
     >
       {/* Top Action Bar */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-slate-200/80 bg-white px-2.5 py-2 sm:py-1.5">
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-1">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-white px-2.5 py-2 sm:gap-1.5 sm:py-1.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-1">
           <button
             onClick={onUploadClick}
-            className="inline-flex min-h-[32px] items-center gap-1.5 rounded-md bg-[#181c22] px-3 py-1 text-[11px] font-medium text-white transition hover:bg-slate-800 sm:min-h-0 sm:rounded sm:px-2.5"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-[#181c22] px-4 py-2 text-xs font-medium text-white transition hover:bg-slate-800 sm:min-h-0 sm:rounded sm:px-2.5 sm:py-1 sm:text-[11px]"
           >
-            <Upload className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
+            <Upload className="h-4 w-4 sm:h-3 sm:w-3" />
             <span className="sm:hidden">Upload</span>
             <span className="hidden sm:inline">Upload Side Photo</span>
           </button>
           <button
             onClick={onWebcamClick}
             aria-label="Take side profile photo"
-            className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:border-slate-200 sm:bg-slate-50 sm:px-2"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:border-slate-200 sm:bg-slate-50 sm:px-2 sm:py-1 sm:text-[11px]"
           >
-            <Camera className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
+            <Camera className="h-4 w-4 sm:h-3 sm:w-3" />
             <span className="sm:hidden">Selfie</span>
           </button>
           <button
             onClick={onLoadSampleProfile}
-            className={`inline-flex min-h-[32px] items-center gap-1 rounded-md border px-2.5 py-1 text-[10.5px] font-medium transition sm:min-h-0 sm:rounded sm:py-0.5 ${
+            className={`inline-flex min-h-[42px] items-center gap-1 rounded-lg border px-3.5 py-2 text-xs font-medium transition sm:min-h-0 sm:rounded sm:px-2.5 sm:py-0.5 sm:text-[10.5px] ${
               isDemoMode
                 ? 'border-[#3b5bdb]/40 bg-[#3b5bdb]/8 text-[#3b5bdb]'
                 : 'border-slate-200 bg-slate-50 text-[#68737d] hover:text-[#181c22]'
@@ -342,30 +342,32 @@ export const SideProfileCanvasStage: React.FC<SideProfileCanvasStageProps> = ({
           <button
             onClick={onFlipDirection}
             title="Flip landmarks Left/Right"
-            className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:px-2 sm:py-1 sm:text-[10.5px]"
           >
-            <FlipHorizontal2 className="h-3 w-3 text-[#5f747d]" />
+            <FlipHorizontal2 className="h-3.5 w-3.5 text-[#5f747d] sm:h-3 sm:w-3" />
             <span>{analysis.facing === 'right' ? 'Facing R' : 'Facing L'}</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-0.5">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-0.5">
           <button
             onClick={() => setZoom((z) => Math.max(0.8, Number((z - 0.2).toFixed(2))))}
             title="Zoom Out"
-            className="rounded p-1 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22]"
+            aria-label="Zoom Out"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22] sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1"
           >
-            <ZoomOut className="h-3.5 w-3.5" />
+            <ZoomOut className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </button>
-          <span className="min-w-[34px] text-center font-mono text-[10px] text-[#68737d] tabular-nums">
+          <span className="min-w-[38px] text-center font-mono text-[11px] text-[#68737d] tabular-nums sm:min-w-[34px] sm:text-[10px]">
             {Math.round(zoom * 100)}%
           </span>
           <button
             onClick={() => setZoom((z) => Math.min(3.5, Number((z + 0.2).toFixed(2))))}
             title="Zoom In"
-            className="rounded p-1 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22]"
+            aria-label="Zoom In"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-[#68737d] transition hover:bg-slate-100 hover:text-[#181c22] sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1"
           >
-            <ZoomIn className="h-3.5 w-3.5" />
+            <ZoomIn className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </button>
           {isViewModified && (
             <button
@@ -374,9 +376,10 @@ export const SideProfileCanvasStage: React.FC<SideProfileCanvasStageProps> = ({
                 setPan({ x: 0, y: 0 });
               }}
               title="Reset Zoom"
-              className="rounded p-1 text-[#3b5bdb] transition hover:bg-slate-100"
+              aria-label="Reset Zoom"
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-[#3b5bdb] transition hover:bg-slate-100 sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1"
             >
-              <Maximize2 className="h-3.5 w-3.5" />
+              <Maximize2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
           )}
           <button
@@ -386,16 +389,17 @@ export const SideProfileCanvasStage: React.FC<SideProfileCanvasStageProps> = ({
               setPan({ x: 0, y: 0 });
             }}
             title="Reset Profile Pins"
-            className="rounded p-1 text-rose-600 transition hover:bg-rose-50"
+            aria-label="Reset Profile Pins"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 text-rose-600 transition hover:bg-rose-50 sm:min-h-0 sm:min-w-0 sm:rounded sm:p-1"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
           </button>
           <button
             onClick={handleExportPng}
             title="Download PNG"
-            className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-[10px] font-medium text-[#181c22] transition hover:bg-slate-100"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-[#181c22] transition hover:bg-slate-100 sm:min-h-0 sm:rounded sm:px-2 sm:py-1 sm:text-[10px]"
           >
-            <Download className="h-3 w-3" />
+            <Download className="h-3.5 w-3.5 sm:h-3 sm:w-3" />
             PNG
           </button>
         </div>
@@ -468,7 +472,7 @@ export const SideProfileCanvasStage: React.FC<SideProfileCanvasStageProps> = ({
 
       {/* Bottom Overlay Toggles */}
       <div className="flex shrink-0 items-center justify-start border-t border-slate-200/80 bg-white px-2.5 py-2 sm:justify-center sm:py-1.5">
-        <div className="flex max-w-full touch-pan-x items-center gap-1.5 overflow-x-auto no-scrollbar sm:gap-1">
+        <div className="flex max-w-full touch-pan-x items-center gap-2 overflow-x-auto no-scrollbar sm:gap-1">
           {toggles.map((item) => {
             const active = overlays[item.id];
             return (
@@ -477,7 +481,7 @@ export const SideProfileCanvasStage: React.FC<SideProfileCanvasStageProps> = ({
                 onClick={() =>
                   onSetOverlays((o) => ({ ...o, [item.id]: !o[item.id] }))
                 }
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium transition sm:gap-1 sm:rounded sm:px-2 sm:py-1 sm:text-[10.5px] ${
+                className={`inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition sm:min-h-0 sm:gap-1 sm:rounded sm:px-2 sm:py-1 sm:text-[10.5px] ${
                   active
                     ? item.activeClass
                     : 'border-slate-200/70 bg-slate-50 text-[#68737d] hover:bg-slate-100 hover:text-[#181c22] sm:border-transparent'
