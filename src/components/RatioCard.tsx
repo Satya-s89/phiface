@@ -1,8 +1,8 @@
 import React from 'react';
-import type { RatioMetric } from '../types/face';
+import type { RatioMetric, SideRatioMetric } from '../types/face';
 
 interface RatioCardProps {
-  metric: RatioMetric;
+  metric: RatioMetric | SideRatioMetric;
 }
 
 export const RatioCard: React.FC<RatioCardProps> = ({ metric }) => {
@@ -51,7 +51,7 @@ export const RatioCard: React.FC<RatioCardProps> = ({ metric }) => {
             <h4 className="text-[11px] font-semibold uppercase tracking-[0.07em] text-[#181c22]">
               {metric.name}
             </h4>
-            {metric.phiAlignment !== undefined && (
+            {'phiAlignment' in metric && metric.phiAlignment !== undefined && (
               <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#5f747d]">
                 φ {metric.phiAlignment}%
               </span>

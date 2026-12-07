@@ -221,6 +221,75 @@ export interface SkinIssueFinding {
   careTip: string;
 }
 
+export type AnalysisMode = 'front' | 'side';
+
+export type SidePinKey =
+  | 'trichion'
+  | 'glabella'
+  | 'nasion'
+  | 'noseTip'
+  | 'subnasale'
+  | 'upperLip'
+  | 'lowerLip'
+  | 'pogonion'
+  | 'menton'
+  | 'gonion'
+  | 'tragion'
+  | 'orbitale'
+  | 'cervicale'
+  | 'neckBase';
+
+export type SideProfilePins = Record<SidePinKey, Point2D>;
+
+export interface SidePinMetadata {
+  key: SidePinKey;
+  label: string;
+  group: 'profileLine' | 'jawNeck' | 'eyeReference';
+  description: string;
+}
+
+export interface SideRatioMetric {
+  id: string;
+  name: string;
+  shortName: string;
+  category: 'jaw' | 'projection' | 'noseLips' | 'posture';
+  value: number;
+  unit: string;
+  idealRange: [number, number];
+  idealTarget: number;
+  status: MetricStatus;
+  score: number; // 0..100
+  formula: string;
+  interpretation: string;
+}
+
+export interface SideProfileAnalysisResult {
+  overallProfileScore: number;
+  facing: 'left' | 'right';
+  frankfortPitchDeg: number;
+  profileClass: 'Straight / Balanced' | 'Convex / Retrognathic' | 'Concave / Prominent';
+  gonialAngleDeg: number;
+  mandibularPlaneDeg: number;
+  nasolabialAngleDeg: number;
+  nasofrontalAngleDeg: number;
+  facialConvexityDeg: number;
+  cervicomentalAngleDeg: number;
+  upperLipELineMm: number; // negative = behind E-line (ideal slight retrusion)
+  lowerLipELineMm: number;
+  neckPostureDeg: number;
+  thirds: FacialThirds;
+  ratios: SideRatioMetric[];
+}
+
+export interface SideOverlayOptions {
+  eLine: boolean;
+  jawAndNeck: boolean;
+  angles: boolean;
+  frankfortAndThirds: boolean;
+  pins: boolean;
+  labels: boolean;
+}
+
 export interface ImageDiagnostics {
   contrastScore: number; // 0..100 (low -> high contrast)
   contrastLabel: 'LOW CONTRAST' | 'MEDIUM CONTRAST' | 'HIGH CONTRAST';

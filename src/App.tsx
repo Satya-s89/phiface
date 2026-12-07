@@ -21,16 +21,23 @@ import { ProfileModal } from './components/ProfileModal';
 import { RatioCard } from './components/RatioCard';
 import { ReportCardModal } from './components/ReportCardModal';
 import { SaveReportModal } from './components/SaveReportModal';
+import { SideProfileCanvasStage } from './components/SideProfileCanvasStage';
+import { SideProfileDashboard } from './components/SideProfileDashboard';
 import { SkinHealthTab } from './components/SkinHealthTab';
 import { TrackerTab } from './components/TrackerTab';
 import { WebcamModal } from './components/WebcamModal';
 import type {
+  AnalysisMode,
   AnatomicalPins,
   OverlayOptions,
   PinKey,
   Point2D,
   RatioMetric,
   SavedFacialReport,
+  SideOverlayOptions,
+  SidePinKey,
+  SideProfilePins,
+  SideRatioMetric,
   UserProfile,
 } from './types/face';
 import {
@@ -50,9 +57,16 @@ import {
   persistReports,
   saveUserProfile,
 } from './utils/reportStorage';
+import {
+  analyzeSideProfile,
+  createDefaultSideProfilePins,
+  extractSidePinsFromLandmarks,
+  mirrorSideProfilePins,
+} from './utils/sideProfileGeometry';
 
 type WorkspaceView = 'dashboard' | 'skin' | 'ratios' | 'plan' | 'tracker' | 'compare';
 type RatioCategoryFilter = 'all' | RatioMetric['category'];
+type SideRatioCategoryFilter = 'all' | SideRatioMetric['category'];
 
 const DEFAULT_OVERLAYS: OverlayOptions = {
   thirds: false,
@@ -65,9 +79,20 @@ const DEFAULT_OVERLAYS: OverlayOptions = {
   labels: true,
 };
 
+const DEFAULT_SIDE_OVERLAYS: SideOverlayOptions = {
+  eLine: true,
+  jawAndNeck: true,
+  angles: true,
+  frankfortAndThirds: false,
+  pins: false,
+  labels: true,
+};
+
 export function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const activeObjectUrlRef = useRef<string | null>(null);
+  const sideObjectUrlRef = useRef<string | null>(null);
+  const [analysisMode, setAnalysisMode] = useState<AnalysisMode>('front');
 
   const [imageElement, setImageElement] = useState<HTMLImageElement | null>(null);
   const [imageSize, setImageSize] = useState({ width: 900, height: 1200 });
@@ -75,6 +100,19 @@ export function App() {
   const [demoModelGender, setDemoModelGender] = useState<'female' | 'male'>('female');
   const [isDetecting, setIsDetecting] = useState(false);
   const [detectionError, setDetectionError] = useState<string | null>(null);
+
+  const [sideImageElement, setSideImageElement] = useState<HTMLImageElement | null>(null);
+  const [sideImageSize, setSideImageSize] = useState({ width: 900, height: 1200 });
+  const [isSideDemoMode, setIsSideDemoMode] = useState(false);
+  const [isSideDetecting, setIsSideDetecting] = useState(false);
+  const [sideInitialPins, setSideInitialPins] = useState<SideProfilePins>(() =>
+    createDefaultSideProfilePins('right')
+  );
+  const [sidePins, setSidePins] = useState<SideProfilePins>(() =>
+    createDefaultSideProfilePins('right')
+  );
+  const [sideOverlays, setSideOverlays] = useState<SideOverlayOptions>(DEFAULT_SIDE_OVERLAYS);
+  const [sideRatioFilter, setSideRatioFilter] = useState<SideRatioCategoryFilter>('all');
 
   const [rawLandmarks, setRawLandmarks] = useState<Point2D[]>([]);
   const [transformationMatrix, setTransformationMatrix] = useState<
@@ -188,12 +226,80 @@ export function App() {
     }
   }, []);
 
+  const processSideImageSource = useCallback(
+    async (src: string, isObjectUrl = false, isSample = false): Promise<boolean> => {
+      setIsSideDetecting(true);
+      setIsSideDemoMode(isSample);
+
+      if (sideObjectUrlRef.current && sideObjectUrlRef.current !== src) {
+        URL.revokeObjectURL(sideObjectUrlRef.current);
+        sideObjectUrlRef.current = null;
+      }
+      if (isObjectUrl) {
+        sideObjectUrlRef.current = src;
+      }
+
+      try {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        await new Promise<void>((resolve, reject) => {
+          img.onload = () => resolve();
+          img.onerror = () => reject(new Error('Failed to decode side-profile image.'));
+          img.src = src;
+        });
+
+        setSideImageElement(img);
+        setSideImageSize({
+          width: img.naturalWidth || 900,
+          height: img.naturalHeight || 1200,
+        });
+
+        if (isSample) {
+          const calibrated = createDefaultSideProfilePins('right');
+          setSideInitialPins(calibrated);
+          setSidePins(calibrated);
+          setSideOverlays(DEFAULT_SIDE_OVERLAYS);
+          return true;
+        }
+
+        const detection = await detectFaceInImage(img).catch(() => null);
+        const extracted = detection
+          ? extractSidePinsFromLandmarks(detection.landmarks)
+          : null;
+        const nextPins = extracted ?? createDefaultSideProfilePins('right');
+        setSideInitialPins(nextPins);
+        setSidePins(nextPins);
+        setSideOverlays((prev) => ({ ...prev, pins: true }));
+        setToastMessage(
+          extracted
+            ? 'Side landmarks mapped — fine-tune ear, jaw corner, or throat if needed.'
+            : 'Pure 90° profile loaded — drag the 14 pins onto ear, jaw, chin, nose & neck.'
+        );
+        return true;
+      } catch {
+        setToastMessage('Could not load side-profile image.');
+        return false;
+      } finally {
+        setIsSideDetecting(false);
+      }
+    },
+    []
+  );
+
+  const loadSideDemoModel = useCallback(async () => {
+    await processSideImageSource('/sample-profile.jpg', false, true);
+  }, [processSideImageSource]);
+
   const handleFile = useCallback(
     (file: File) => {
       const url = URL.createObjectURL(file);
-      void processImageSource(url, true);
+      if (analysisMode === 'side') {
+        void processSideImageSource(url, true, false);
+      } else {
+        void processImageSource(url, true);
+      }
     },
-    [processImageSource]
+    [analysisMode, processImageSource, processSideImageSource]
   );
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -231,6 +337,28 @@ export function App() {
     void loadDemoModel('female');
   }, [loadDemoModel]);
 
+  const handleModeSwitch = useCallback(
+    (nextMode: AnalysisMode) => {
+      setAnalysisMode(nextMode);
+      if (nextMode === 'side' && !sideImageElement && !isSideDemoMode) {
+        void loadSideDemoModel();
+      }
+    },
+    [sideImageElement, isSideDemoMode, loadSideDemoModel]
+  );
+
+  const handleSidePinMove = useCallback((key: SidePinKey, next: Point2D) => {
+    setSidePins((prev) => ({ ...prev, [key]: next }));
+  }, []);
+
+  const handleSideFlip = useCallback(() => {
+    setSidePins((prev) => mirrorSideProfilePins(prev));
+  }, []);
+
+  const handleSideResetPins = useCallback(() => {
+    setSidePins(sideInitialPins);
+  }, [sideInitialPins]);
+
   const handlePinMove = useCallback((key: PinKey, next: Point2D) => {
     setPins((prev) => (prev ? { ...prev, [key]: next } : prev));
   }, []);
@@ -259,6 +387,11 @@ export function App() {
       transformationMatrix
     );
   }, [pins, imageSize.width, imageSize.height, transformationMatrix]);
+
+  const sideAnalysis = useMemo(
+    () => analyzeSideProfile(sidePins, sideImageSize.width, sideImageSize.height),
+    [sidePins, sideImageSize.width, sideImageSize.height]
+  );
 
   const diagnostics = useMemo(() => {
     if (!analysis || !pins) return null;
@@ -410,10 +543,35 @@ export function App() {
     />
   );
 
+  const sideCanvasElement = (
+    <SideProfileCanvasStage
+      imageElement={sideImageElement}
+      imageSize={sideImageSize}
+      isDemoMode={isSideDemoMode}
+      isDetecting={isSideDetecting}
+      pins={sidePins}
+      analysis={sideAnalysis}
+      overlays={sideOverlays}
+      onSetOverlays={setSideOverlays}
+      onPinMove={handleSidePinMove}
+      onFlipDirection={handleSideFlip}
+      onResetPins={handleSideResetPins}
+      onLoadSampleProfile={() => void loadSideDemoModel()}
+      onUploadClick={() => fileInputRef.current?.click()}
+      onFileDrop={handleFile}
+      onWebcamClick={() => setWebcamOpen(true)}
+    />
+  );
+
   const filteredRatios =
     analysis && ratioFilter === 'all'
       ? analysis.ratios
       : analysis?.ratios.filter((r) => r.category === ratioFilter) ?? [];
+
+  const filteredSideRatios =
+    sideRatioFilter === 'all'
+      ? sideAnalysis.ratios
+      : sideAnalysis.ratios.filter((r) => r.category === sideRatioFilter);
 
   return (
     <div className="flex min-h-screen flex-col bg-[#d6d7d9] text-[#181c22]">
@@ -527,8 +685,44 @@ export function App() {
 
       {/* Main Content Area (extra bottom pad on mobile for bottom dock) */}
       <main className="flex-1 p-2.5 pb-24 sm:p-5 md:pb-6 print:hidden">
+        {(activeView === 'dashboard' || activeView === 'ratios') && (
+          <div className="mx-auto mb-3 flex w-full max-w-[1600px] items-center justify-between gap-2">
+            <div className="inline-flex rounded-lg border border-slate-300/80 bg-white p-0.5 shadow-2xs sm:rounded-md">
+              {(
+                [
+                  { id: 'front', label: 'Front View' },
+                  { id: 'side', label: 'Side Profile' },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => handleModeSwitch(m.id)}
+                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition sm:rounded sm:px-3 sm:py-1 ${
+                    analysisMode === m.id
+                      ? 'bg-[#181c22] text-white shadow-xs'
+                      : 'text-[#68737d] hover:text-[#181c22]'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <span className="hidden text-[11px] text-[#68737d] sm:inline">
+              {analysisMode === 'front'
+                ? '17 Frontal Ratios · Symmetry · Golden φ · Skin Map'
+                : 'Gonial Jaw Angle · Ricketts E-Line · Nasolabial · Neck Posture'}
+            </span>
+          </div>
+        )}
+
         {activeView === 'dashboard' &&
-          (analysis && diagnostics ? (
+          (analysisMode === 'side' ? (
+            <SideProfileDashboard
+              analysis={sideAnalysis}
+              canvasSlot={sideCanvasElement}
+            />
+          ) : analysis && diagnostics ? (
             <BentoDashboard
               analysis={analysis}
               diagnostics={diagnostics}
@@ -552,7 +746,44 @@ export function App() {
 
         {activeView === 'ratios' && (
           <div className="mx-auto max-w-[1600px] space-y-3.5">
-            {!analysis ? (
+            {analysisMode === 'side' ? (
+              <>
+                <div className="bento-card flex flex-wrap items-center justify-between gap-2 rounded-xl p-3.5 sm:rounded-md">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        { id: 'all', label: `All (${sideAnalysis.ratios.length})` },
+                        { id: 'jaw', label: 'Jawline' },
+                        { id: 'projection', label: 'E-Line & Chin' },
+                        { id: 'noseLips', label: 'Nose & Lips' },
+                        { id: 'posture', label: 'Neck & Posture' },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        onClick={() => setSideRatioFilter(f.id)}
+                        className={`rounded px-3 py-1 text-xs font-medium transition ${
+                          sideRatioFilter === f.id
+                            ? 'bg-[#181c22] text-white'
+                            : 'bg-slate-100 text-[#68737d] hover:text-[#181c22]'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                  <span className="font-mono text-xs text-[#68737d]">
+                    {sideAnalysis.profileClass} · Gonial {sideAnalysis.gonialAngleDeg}°
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+                  {filteredSideRatios.map((metric) => (
+                    <RatioCard key={metric.id} metric={metric} />
+                  ))}
+                </div>
+              </>
+            ) : !analysis ? (
               <div className="bento-card mx-auto max-w-xl rounded-md p-8 text-center">
                 <Ruler className="mx-auto h-7 w-7 text-[#5f747d]" />
                 <h3 className="mt-3 text-xs font-semibold uppercase tracking-wider text-[#181c22]">
@@ -717,7 +948,13 @@ export function App() {
       <WebcamModal
         isOpen={webcamOpen}
         onClose={() => setWebcamOpen(false)}
-        onCapture={(dataUrl) => void processImageSource(dataUrl, false)}
+        onCapture={(dataUrl) => {
+          if (analysisMode === 'side') {
+            void processSideImageSource(dataUrl, false, false);
+          } else {
+            void processImageSource(dataUrl, false);
+          }
+        }}
       />
 
       <SaveReportModal
